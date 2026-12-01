@@ -137,6 +137,12 @@ const rF1 = compareSlide('오늘은 AI 도구 세 가지를 소개합니다.', '
 test('반례1: 완전 다른 내용 → omit', 'omit', rF1.sentences[0]?.status);
 const rF2 = compareSlide('분석 결과는 화면 오른쪽에 표시됩니다.', '비가 오면 우산을 써야 합니다');
 test('반례2: 완전 다른 내용 → omit', 'omit', rF2.sentences[0]?.status);
+// bigram 하이브리드 도입 후 반례: 같은 도메인 단어(복잡한, 쉽게, 수 있게)를 공유해도 omit 유지
+const rF3 = compareSlide(
+  'AI는 복잡한 개념을 쉽게 이해할 수 있게 도와줍니다.',
+  '선생님은 복잡한 문제를 쉽게 풀 수 있게 가르쳐 줍니다'
+);
+test('반례3: 도메인 어휘 일부 공유, 주체·내용 다름 → omit', 'omit', rF3.sentences[0]?.status);
 
 // ── 엣지 케이스 ───────────────────────────────────────────────────────────────
 const emptyScript = compareSlide('', '어떤 발화');
