@@ -60,6 +60,11 @@ testTrue('정탐: total >= 6', withFiller.total >= 6);
 testTrue('instant/habit 분리', withFiller.instants !== undefined && withFiller.habits !== undefined);
 testTrue('정탐: events 존재', Array.isArray(withFiller.events));
 
+// 군말 total === 종류별 합(instants + habits) 검증
+function sumObj(o) { return Object.values(o ?? {}).reduce((a, b) => a + b, 0); }
+testTrue('군말 total === instants합 + habits합',
+  withFiller.total === sumObj(withFiller.instants) + sumObj(withFiller.habits));
+
 // ── interim 중복 방지 ───────────────────────────────────────────────────────
 const interimSegs = [
   { resultIndex: 1, isFinal: false, text: '어 어 어', interimTexts: [] },
@@ -186,8 +191,16 @@ const sampleScript  = JSON.parse(readFileSync('./data/demo/sample-script.json', 
 const result = analyzeSession(sampleSession, { content: sampleScript.content, slides: sampleScript.slides });
 testTrue('데모세션 total 1-100', result.scores.total >= 1 && result.scores.total <= 100);
 testTrue('데모세션 군말 > 0', result.fillers.total > 0);
+testTrue('데모세션 군말 total === 종류별 합', result.fillers.total === sumObj(result.fillers.instants) + sumObj(result.fillers.habits));
+testTrue('데모세션 SPM 250-350', result.spm >= 250 && result.spm <= 350);
 testTrue('데모세션 멈춤 > 0', result.pauses.length > 0);
 testTrue('데모세션 coaching 배열 존재', Array.isArray(result.coaching) && result.coaching.length > 0);
+// 슬라이드별 paraphrase/omit 집계
+const allSentences = (result.slideMatchResults ?? []).flatMap(sl => sl.sentences ?? []);
+const paraCount = allSentences.filter(s => s.status === 'paraphrase').length;
+const omitCount = allSentences.filter(s => s.status === 'omit').length;
+testTrue(`데모세션 바꿔말함 2 (실제 ${paraCount})`, paraCount === 2);
+testTrue(`데모세션 누락 1 (실제 ${omitCount})`, omitCount === 1);
 
 // ── 결과 출력 ────────────────────────────────────────────────────────────────
 console.log('');

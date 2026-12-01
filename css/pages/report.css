@@ -306,8 +306,17 @@
 /* ━━━ 지표 카드 그리드 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: var(--sp-4);
+}
+
+.metrics-grid .metric-card-full {
+  grid-column: span 2;
+}
+
+.metrics-grid .metric-card-full:nth-child(4),
+.metrics-grid .metric-card-full:nth-child(5) {
+  grid-column: span 3;
 }
 
 .metric-card-full {
@@ -467,8 +476,8 @@
 }
 
 .filler-habit {
-  background: var(--c-danger-muted);
-  color: var(--c-danger);
+  background: var(--c-surface-raised);
+  color: var(--c-text-2);
 }
 
 /* ━━━ 자막 타임라인 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
@@ -790,6 +799,9 @@ mark.transcript-filler {
   .report-meta { justify-content: center; }
 
   .metrics-grid { grid-template-columns: 1fr; }
+  .metrics-grid .metric-card-full,
+  .metrics-grid .metric-card-full:nth-child(4),
+  .metrics-grid .metric-card-full:nth-child(5) { grid-column: span 1; }
 
   .score-bar-row {
     grid-template-columns: 80px 1fr 50px;

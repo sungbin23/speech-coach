@@ -116,6 +116,7 @@ function buildHtml({ session, a, sc, title, dateStr, durStr }) {
               <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
             </svg>
             ${escapeHtml(dateStr)}
+            ${isDemo ? '<span class="badge badge-info" style="margin-left:4px">데모</span>' : ''}
           </span>
           <span class="report-meta-item">
             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
@@ -318,8 +319,8 @@ function buildSpeedCard(spm, score) {
   const desc    = inRange
     ? `적정 범위(${min}~${max}) 내 발화 속도예요.`
     : spm < min
-      ? `목표 하한 ${min} SPM보다 ${min - spm}음절 느려요.`
-      : `목표 상한 ${max} SPM보다 ${spm - max}음절 빨라요.`;
+      ? `목표 하한(${min}음절/분)보다 ${min - spm}음절 느려요.`
+      : `목표 상한(${max}음절/분)보다 ${spm - max}음절 빨라요.`;
 
   return `
     <div class="metric-card-full" id="metric-speed">
@@ -334,7 +335,7 @@ function buildSpeedCard(spm, score) {
             <div class="speed-bar-range"
                  style="left:${pct(min)}%;width:${pct(max) - pct(min)}%;"></div>
             <div class="speed-bar-marker" style="left:${pct(spm)}%"
-                 title="${spm} SPM"></div>
+                 title="${spm} 음절/분"></div>
           </div>
           <div class="speed-bar-labels">
             <span>느림</span><span>적정 (${min}~${max})</span><span>빠름</span>
@@ -364,14 +365,13 @@ function buildFillerCard(fillers, score, speakMinutes) {
         <p class="mc-value">${fillers.total} <span class="mc-unit">회</span>
           <span class="mc-secondary">· 분당 ${perMin}회</span></p>
         ${instTop3.length ? `<div class="filler-group">
-          <span class="filler-group-label">순간 군말</span>
+          <span class="filler-group-label">군말</span>
           ${instTop3.map(([w,c]) => `<span class="filler-chip filler-instant">${escapeHtml(w)} <strong>${c}</strong></span>`).join('')}
         </div>` : ''}
         ${habTop3.length ? `<div class="filler-group">
           <span class="filler-group-label">습관어</span>
           ${habTop3.map(([w,c]) => `<span class="filler-chip filler-habit">${escapeHtml(w)} <strong>${c}</strong></span>`).join('')}
         </div>` : ''}
-        <p class="mc-desc">분당 ${perMin}회 (목표: 2회 이하)</p>
       </div>
     </div>`;
 }

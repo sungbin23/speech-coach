@@ -176,13 +176,14 @@ function finishDemo(raw, script) {
     text:       seg.text,
   }));
 
+  const now = Date.now();
   sessions.save({
     id:             DEMO_SESSION_ID,
     scriptId:       'demo_script_001',
     isDemo:         true,
     scriptSnapshot,
-    startedAt:      raw.startedAt  ?? Date.now() - raw.durationMs,
-    endedAt:        raw.endedAt    ?? Date.now(),
+    startedAt:      now - raw.durationMs,
+    endedAt:        now,
     durationMs:     raw.durationMs,
     analysis,
     transcript,
