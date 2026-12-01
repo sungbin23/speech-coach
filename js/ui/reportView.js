@@ -351,9 +351,9 @@ function buildSpeedCard(spm, score) {
 
 function buildFillerCard(fillers, score, speakMinutes) {
   if (!fillers) return '';
-  const perMin   = speakMinutes > 0 ? (fillers.total / speakMinutes).toFixed(1) : '—';
-  const instTop3 = sortObjTop3(fillers.instants ?? {});
-  const habTop3  = sortObjTop3(fillers.habits ?? {});
+  const perMin  = speakMinutes > 0 ? (fillers.total / speakMinutes).toFixed(1) : '—';
+  const instAll = sortObjAll(fillers.instants ?? {});
+  const habAll  = sortObjAll(fillers.habits   ?? {});
   return `
     <div class="metric-card-full" id="metric-filler">
       <div class="mc-header">
@@ -364,13 +364,13 @@ function buildFillerCard(fillers, score, speakMinutes) {
       <div class="mc-body">
         <p class="mc-value">${fillers.total} <span class="mc-unit">회</span>
           <span class="mc-secondary">· 분당 ${perMin}회</span></p>
-        ${instTop3.length ? `<div class="filler-group">
+        ${instAll.length ? `<div class="filler-group">
           <span class="filler-group-label">군말</span>
-          ${instTop3.map(([w,c]) => `<span class="filler-chip filler-instant">${escapeHtml(w)} <strong>${c}</strong></span>`).join('')}
+          ${instAll.map(([w,c]) => `<span class="filler-chip filler-instant">${escapeHtml(w)} <strong>${c}</strong></span>`).join('')}
         </div>` : ''}
-        ${habTop3.length ? `<div class="filler-group">
+        ${habAll.length ? `<div class="filler-group">
           <span class="filler-group-label">습관어</span>
-          ${habTop3.map(([w,c]) => `<span class="filler-chip filler-habit">${escapeHtml(w)} <strong>${c}</strong></span>`).join('')}
+          ${habAll.map(([w,c]) => `<span class="filler-chip filler-habit">${escapeHtml(w)} <strong>${c}</strong></span>`).join('')}
         </div>` : ''}
       </div>
     </div>`;
@@ -517,13 +517,17 @@ function buildScriptCompare(slideMatchResults, transcript, snap) {
                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                    <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
                    <path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`;
-        const spoken = (spokenBySlide[si] ?? []).join(' ');
+        // matchedSpan이 있으면 실제 매칭된 구간만, 없으면 슬라이드 발화 전체
+        const spokenDisplay = s.matchedSpan
+          ? s.matchedSpan
+          : (spokenBySlide[si] ?? []).join(' ').slice(0, 120);
+        const truncated = spokenDisplay.length > 120;
         detail = `<div class="compare-spoken" id="compare-spoken-${si}-${sentIdx}" hidden>
           <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24"
                fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
           </svg>
-          실제 발화: <em>${escapeHtml(spoken.slice(0, 100))}${spoken.length > 100 ? '…' : ''}</em>
+          실제 발화: <em>${escapeHtml(spokenDisplay.slice(0, 120))}${truncated ? '…' : ''}</em>
         </div>`;
       } else {
         cls  = 'compare-sent--omit';
@@ -649,13 +653,13 @@ function initTimingChart(slideTimingData, slides) {
         {
           label: '목표 (초)',
           data:  targets,
-          type:  'line',
+          backgroundColor: 'transparent',
           borderColor: warn,
-          borderDash: [4, 3],
-          borderWidth: 2,
-          pointStyle: false,
-          fill: false,
-          tension: 0,
+          // 오른쪽 border만 그려 슬라이드마다 독립된 세로 마커로 표시
+          // (line 타입은 슬라이드끼리 지그재그로 이어지므로 bar로 대체)
+          borderWidth: { left: 0, top: 0, bottom: 0, right: 3 },
+          borderSkipped: false,
+          borderRadius: 0,
           order: 0,
         },
       ],
@@ -785,6 +789,6 @@ function countSentencesByStatus(slideMatchResults, status) {
   return (slideMatchResults ?? []).reduce((s, r) => s + r.sentences.filter(x => x.status === status).length, 0);
 }
 
-function sortObjTop3(obj) {
-  return Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 3);
+function sortObjAll(obj) {
+  return Object.entries(obj).sort((a, b) => b[1] - a[1]);
 }

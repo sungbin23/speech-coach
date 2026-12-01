@@ -4,6 +4,7 @@
  */
 
 import { parseSlides }              from '../utils/scriptParser.js';
+import { countSyllables }           from '../utils/korean.js';
 import { calcSyllablesPerMinute, calcSlideSpeed } from './speedAnalyzer.js';
 import { analyzeFillers }           from './fillerDetector.js';
 import { detectPausesFromVolume }   from './pauseDetector.js';
@@ -30,32 +31,52 @@ export function analyzeSession(rawSession, scriptSnapshot, settings = {}) {
     minPauseMs:    settings.pauseThresholdMs,
     durationMs,
   });
+  const pauseMs      = pauses.reduce((s, p) => s + (p.endMs - p.startMs), 0);
+  const speakMs      = Math.max(durationMs - pauseMs, 1000);
+  const speakMinutes = speakMs / 60000;
 
   // ── 2. 발화 텍스트 추출 (final 세그먼트만) ──────────────────────────────
   const finalSegments = segments.filter(s => s.isFinal);
   const fullText      = finalSegments.map(s => s.text).join(' ');
 
-  // ── 3. 말하기 속도 ────────────────────────────────────────────────────────
-  const spm           = calcSyllablesPerMinute(fullText, durationMs, pauses);
-  const slideSpeedData = calcSlideSpeed(finalSegments, slideTimings, pauses);
-
-  // ── 4. 군말 분석 ─────────────────────────────────────────────────────────
-  const fillers    = analyzeFillers(segments, settings);
-  const pauseMs    = pauses.reduce((s, p) => s + (p.endMs - p.startMs), 0);
-  const speakMs    = Math.max(durationMs - pauseMs, 1000);
-  const speakMinutes = speakMs / 60000;
-
-  // ── 5. 대본 비교 ─────────────────────────────────────────────────────────
-  const slideTexts        = parseSlides(scriptSnapshot.content);
-  const slideMatchResults = slideTexts.map((slideText, i) => {
-    const segs      = finalSegments.filter(s => s.slideIndex === i);
-    const spokenText = segs.map(s => s.text).join(' ');
-    return compareSlide(slideText, spokenText);
-  });
+  // ── 3. 대본 비교 (speed 보정 전에 먼저 계산) ─────────────────────────────
+  const slideTexts       = parseSlides(scriptSnapshot.content);
+  const spokenBySlideArr = slideTexts.map((_, i) =>
+    finalSegments.filter(s => s.slideIndex === i).map(s => s.text).join(' ')
+  );
+  const slideMatchResults = slideTexts.map((slideText, i) =>
+    compareSlide(slideText, spokenBySlideArr[i])
+  );
 
   const overallMatchRate = slideMatchResults.length > 0
     ? slideMatchResults.reduce((s, r) => s + r.matchRate, 0) / slideMatchResults.length
     : 0;
+
+  // ── 4. 말하기 속도 (대본 기준 보정) ─────────────────────────────────────
+  // match/paraphrase 판정된 문장 → 대본 문장의 음절 수를 사용.
+  // 인식 누락이 많아도 실제 발화 속도를 올바르게 반영.
+  // 즉흥 발언 슬라이드는 발화 텍스트 중 매칭 안 된 추가분도 포함.
+  let correctedSyllables = 0;
+  slideMatchResults.forEach((res, si) => {
+    const matchedScriptSyls = res.sentences
+      .filter(s => s.status === 'match' || s.status === 'paraphrase')
+      .reduce((sum, s) => sum + countSyllables(s.script), 0);
+    correctedSyllables += matchedScriptSyls;
+    if (res.improvised) {
+      const spokenSyls = countSyllables(spokenBySlideArr[si]);
+      correctedSyllables += Math.max(0, spokenSyls - matchedScriptSyls);
+    }
+  });
+  const spm = correctedSyllables > 0
+    ? Math.round(correctedSyllables / speakMs * 60000)
+    : calcSyllablesPerMinute(fullText, durationMs, pauses);
+  const slideSpeedData = calcSlideSpeed(finalSegments, slideTimings, pauses);
+
+  // ── 5. 군말 분석 (대본 오탐 방지) ───────────────────────────────────────
+  // scriptBySlide를 넘겨 대본에 있는 단어는 군말로 집계하지 않음
+  const scriptBySlide = {};
+  slideTexts.forEach((text, i) => { scriptBySlide[i] = text; });
+  const fillers = analyzeFillers(segments, { ...settings, scriptBySlide });
 
   // ── 6. 타이밍 ────────────────────────────────────────────────────────────
   const slideTimingData = slideTimings.map((st, i) => ({

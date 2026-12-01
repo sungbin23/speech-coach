@@ -21,8 +21,13 @@ import {
  * @param {string[]} spokenWords - 발화 텍스트를 공백으로 분리한 배열
  * @returns {number} 최고 유사도 (0.0 ~ 1.0)
  */
+/**
+ * @returns {{ sim: number, span: string }}
+ *   sim  — 최고 유사도 (0.0 ~ 1.0)
+ *   span — 최고 유사도를 낸 발화 구간 텍스트 (paraphrase 표시에 사용)
+ */
 function slidingWindowSimilarity(scriptSent, spokenWords) {
-  if (!spokenWords.length) return 0;
+  if (!spokenWords.length) return { sim: 0, span: '' };
 
   const sentWords   = scriptSent.split(/\s+/).filter(Boolean);
   const targetCount = sentWords.length;
@@ -40,12 +45,13 @@ function slidingWindowSimilarity(scriptSent, spokenWords) {
   if (spokenWords.length < minCount) {
     // 발화가 짧을 때: 전체 발화 텍스트와 직접 비교
     const full = spokenWords.join(' ').slice(0, LEVENSHTEIN_MAX_CHARS);
-    return hybridSim(scriptSent.slice(0, LEVENSHTEIN_MAX_CHARS), full);
+    return { sim: hybridSim(scriptSent.slice(0, LEVENSHTEIN_MAX_CHARS), full), span: full };
   }
 
   // 슬라이딩 스텝: 짧은 문장은 촘촘히, 긴 문장은 성기게
   const step = Math.max(1, Math.floor(minCount / 3));
-  let bestSim = 0;
+  let bestSim  = 0;
+  let bestSpan = '';
 
   const truncSent = scriptSent.slice(0, LEVENSHTEIN_MAX_CHARS);
 
@@ -57,13 +63,13 @@ function slidingWindowSimilarity(scriptSent, spokenWords) {
     for (const count of tryCounts) {
       const window = spokenWords.slice(start, start + count).join(' ').slice(0, LEVENSHTEIN_MAX_CHARS);
       const sim = hybridSim(truncSent, window);
-      if (sim > bestSim) bestSim = sim;
-      if (bestSim >= MATCH_RATE_MATCH) return bestSim; // 조기 종료
+      if (sim > bestSim) { bestSim = sim; bestSpan = window; }
+      if (bestSim >= MATCH_RATE_MATCH) return { sim: bestSim, span: bestSpan }; // 조기 종료
     }
     if (bestSim >= MATCH_RATE_MATCH) break;
   }
 
-  return bestSim;
+  return { sim: bestSim, span: bestSpan };
 }
 
 /**
@@ -82,16 +88,16 @@ export function compareSlide(scriptText, spokenText) {
   const spokenWords = (spokenText || '').trim().split(/\s+/).filter(Boolean);
 
   const sentences = scriptSents.map(sent => {
-    if (!sent.trim()) return { script: sent, status: 'omit', sim: 0 };
+    if (!sent.trim()) return { script: sent, status: 'omit', sim: 0, matchedSpan: '' };
 
-    const sim = slidingWindowSimilarity(sent, spokenWords);
+    const { sim, span } = slidingWindowSimilarity(sent, spokenWords);
 
     let status;
-    if (sim >= MATCH_RATE_MATCH)   status = 'match';
+    if (sim >= MATCH_RATE_MATCH)        status = 'match';
     else if (sim >= MATCH_RATE_PARTIAL) status = 'paraphrase';
     else                                status = 'omit';
 
-    return { script: sent, status, sim };
+    return { script: sent, status, sim, matchedSpan: span };
   });
 
   // 일치=1.0, 바꿔말함=0.6, 누락=0으로 가중 평균

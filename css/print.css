@@ -3,6 +3,13 @@
  */
 
 @media print {
+  /* 배경색·채우기 색을 그대로 인쇄 (점수 막대, 군말 칩, 속도 범위 바 등) */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
   /* 숨길 요소 */
   .app-nav,
   .btn,

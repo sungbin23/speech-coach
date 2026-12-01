@@ -202,11 +202,70 @@ const omitCount = allSentences.filter(s => s.status === 'omit').length;
 testTrue(`데모세션 바꿔말함 2 (실제 ${paraCount})`, paraCount === 2);
 testTrue(`데모세션 누락 1 (실제 ${omitCount})`, omitCount === 1);
 
+// ── 군말 오탐 방지: 대본 단어 제외 ───────────────────────────────────────────
+const scriptBySlideTest = {
+  0: '사실 확인이 필요하며 스스로 생각하는 과정이 중요합니다',
+};
+const fillerWithScript = analyzeFillers([
+  { resultIndex: 0, isFinal: true, text: '사실 그건 맞는 말이에요', interimTexts: [], slideIndex: 0 },
+  { resultIndex: 1, isFinal: true, text: '이제 사실 그니까 맞습니다', interimTexts: [], slideIndex: 0 },
+], { scriptBySlide: scriptBySlideTest });
+// '사실'은 대본에 있으므로 군말 집계에서 제외, '이제'와 '그니까'는 집계
+testTrue('대본 단어 오탐 방지: 사실 제외', !fillerWithScript.habits['사실']);
+testTrue('대본 단어 오탐 방지: 이제 집계', (fillerWithScript.habits['이제'] ?? 0) >= 1);
+testTrue('대본 단어 오탐 방지: 그니까 집계', (fillerWithScript.habits['그니까'] ?? 0) >= 1);
+
+// ── 군말 변형 감지 ─────────────────────────────────────────────────────────
+const withVariants = analyzeFillers([
+  { resultIndex: 0, isFinal: true, text: '그러니까 이게 맞고', interimTexts: [], slideIndex: 99 },
+  { resultIndex: 1, isFinal: true, text: '근까 그니깐 그러니깐', interimTexts: [], slideIndex: 99 },
+]);
+testTrue('그러니까 변형 감지: 그러니까', (withVariants.habits['그러니까'] ?? 0) >= 1);
+testTrue('그러니까 변형 감지: 근까', (withVariants.habits['근까'] ?? 0) >= 1);
+testTrue('그러니까 변형 감지: 그니깐', (withVariants.habits['그니깐'] ?? 0) >= 1);
+testTrue('그러니까 변형 감지: 그러니깐', (withVariants.habits['그러니깐'] ?? 0) >= 1);
+
+// ── matchedSpan 반환 ───────────────────────────────────────────────────────
+const rSpan = compareSlide(
+  '어려운 개념은 AI로 쉽게 이해할 수 있습니다.',
+  'AI로 어려운 개념을 쉽게 이해하면 됩니다'
+);
+testTrue('matchedSpan 존재 (paraphrase)', typeof rSpan.sentences[0]?.matchedSpan === 'string');
+testTrue('matchedSpan 비어있지 않음', (rSpan.sentences[0]?.matchedSpan ?? '').length > 0);
+
+// ── 실측 2차 테스트 재현 ──────────────────────────────────────────────────
+const realTest2   = JSON.parse(readFileSync('./tests/fixtures/real-test-2.json', 'utf-8'));
+const snap2 = { content: sampleScript.content, slides: sampleScript.slides };
+
+const buggedResult = analyzeSession(
+  { durationMs: realTest2.durationMs, segments: realTest2.segments_bugged,
+    volumeFrames: realTest2.volumeFrames, noiseBaseline: realTest2.noiseBaseline,
+    slideTimings: realTest2.slideTimings },
+  snap2
+);
+const fixedResult = analyzeSession(
+  { durationMs: realTest2.durationMs, segments: realTest2.segments_fixed,
+    volumeFrames: realTest2.volumeFrames, noiseBaseline: realTest2.noiseBaseline,
+    slideTimings: realTest2.slideTimings },
+  snap2
+);
+testTrue(`실측 2차: 슬라이드 배정 수정 후 충실도 ≥ 버그 버전 (버그 ${Math.round(buggedResult.overallMatchRate*100)}% → 수정 ${Math.round(fixedResult.overallMatchRate*100)}%)`,
+  fixedResult.overallMatchRate >= buggedResult.overallMatchRate);
+
+// 대본 기준 보정 SPM: 인식 텍스트가 적어도 대본 매칭 음절 기반으로 보정됨
+testTrue(`실측 2차 수정: SPM 보정 범위 100-500 (실제 ${fixedResult.spm})`,
+  fixedResult.spm >= 100 && fixedResult.spm <= 500);
+
+// 군말 total === 칩합계 (군말 칩 전체 표시 후 항상 일치)
+testTrue('실측 2차 수정: 군말 total === instants+habits 합',
+  fixedResult.fillers.total === sumObj(fixedResult.fillers.instants) + sumObj(fixedResult.fillers.habits));
+
 // ── 결과 출력 ────────────────────────────────────────────────────────────────
 console.log('');
 console.log(`결과: ${pass}/${pass + fail} 통과${fail > 0 ? ` (${fail}개 실패)` : ' (전체 통과)'}`);
-console.log(`데모세션 → 총점: ${result.scores.total} | 군말: ${result.fillers.total}회 | 멈춤: ${result.pauses.length}회 | 대본일치: ${Math.round(result.overallMatchRate * 100)}%`);
+console.log(`데모세션 → 총점: ${result.scores.total} | 군말: ${result.fillers.total}회 | 멈춤: ${result.pauses.length}회 | 대본일치: ${Math.round(result.overallMatchRate * 100)}% | SPM: ${result.spm}`);
 console.log(`코칭: ${result.coaching.map(c => c.area + '(' + c.priority + ')').join(', ')}`);
 console.log(`성능: compareSlide(10문장) = ${elapsed}ms`);
+console.log(`실측2차 → 버그 충실도: ${Math.round(buggedResult.overallMatchRate*100)}% | 수정 충실도: ${Math.round(fixedResult.overallMatchRate*100)}% | 수정 SPM: ${fixedResult.spm}`);
 
 process.exit(fail > 0 ? 1 : 0);

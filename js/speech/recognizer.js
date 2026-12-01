@@ -85,9 +85,13 @@ export class SpeechRecognizer {
         if (!text) continue;
 
         if (!this._interimStore.has(gid)) {
+          // 첫 interim이 도착한 순간의 슬라이드 인덱스와 시각을 기록.
+          // final 도착 시에는 슬라이드가 이미 넘어간 경우가 있으므로
+          // "발화 시작 시점" 기준으로 slideIndex를 확정한다.
           this._interimStore.set(gid, {
             interimTexts: [],
-            startMs: wallMs - this._sessionStartMs,
+            startMs:    wallMs - this._sessionStartMs,
+            slideIndex: this._getSlideIndex(),
           });
         }
         const store = this._interimStore.get(gid);
@@ -99,7 +103,7 @@ export class SpeechRecognizer {
             isFinal:      true,
             text,
             interimTexts: store.interimTexts,
-            slideIndex:   this._getSlideIndex(),
+            slideIndex:   store.slideIndex,
             startMs:      store.startMs,
             endMs:        wallMs - this._sessionStartMs,
           });

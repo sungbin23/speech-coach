@@ -64,12 +64,14 @@ export function detectFillers(fillerList, text) {
  * @param {Object} [settings]
  * @param {string[]} [settings.fillerInstant]
  * @param {string[]} [settings.fillerHabit]
+ * @param {Object}  [settings.scriptBySlide]  slideIndex → 대본 텍스트. 대본에 있는 단어는 군말로 집계하지 않음.
  * @returns {{ events: Array, total: number, instants: Object, habits: Object }}
  */
 export function analyzeFillers(segments, settings = {}) {
-  const instantList = settings.fillerInstant ?? FILLER_INSTANT;
-  const habitList   = settings.fillerHabit   ?? FILLER_HABIT;
-  const fillerList  = [...instantList, ...habitList];
+  const instantList   = settings.fillerInstant  ?? FILLER_INSTANT;
+  const habitList     = settings.fillerHabit    ?? FILLER_HABIT;
+  const fillerList    = [...instantList, ...habitList];
+  const scriptBySlide = settings.scriptBySlide  ?? {};
 
   // resultIndex별 그룹핑
   const groups = new Map();
@@ -91,6 +93,14 @@ export function analyzeFillers(segments, settings = {}) {
     // 기준 세그먼트: final이 있으면 final, 없으면 마지막 interim
     const refSeg = group.find(s => s.isFinal) ?? group[group.length - 1];
 
+    // 해당 슬라이드 대본 토큰 집합: 대본에 있는 단어는 군말에서 제외
+    const scriptTokens = new Set(
+      (scriptBySlide[refSeg.slideIndex] ?? '')
+        .split(/\s+/)
+        .map(t => t.replace(/[.,!?…·~\-:;"'()\[\]{}/\\]/g, '').trim())
+        .filter(Boolean)
+    );
+
     // 군말별 최댓값 (중복 방지)
     const maxCounts = new Map();
     for (const text of allTexts) {
@@ -100,6 +110,7 @@ export function analyzeFillers(segments, settings = {}) {
     }
 
     for (const [word, count] of maxCounts) {
+      if (scriptTokens.has(word)) continue; // 대본에 있는 단어는 군말로 집계 안 함
       for (let i = 0; i < count; i++) {
         events.push({
           word,
