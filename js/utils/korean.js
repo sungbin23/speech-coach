@@ -73,6 +73,36 @@ export function similarity(a, b) {
   return 1 - levenshtein(na, nb) / maxLen;
 }
 
+/**
+ * 글자 bigram Dice 계수 반환 (0.0 ~ 1.0)
+ * 어순이 바뀌어도 공통 bigram이 많으면 높은 유사도를 반환합니다.
+ * normalizeText() 적용 후 계산하므로 공백·문장부호 무관.
+ */
+export function bigramSimilarity(a, b) {
+  const na = normalizeText(a);
+  const nb = normalizeText(b);
+  if (na === nb) return 1;
+  if (na.length < 2 || nb.length < 2) return na === nb ? 1 : 0;
+
+  function bgMap(s) {
+    const m = new Map();
+    for (let i = 0; i < s.length - 1; i++) {
+      const bi = s[i] + s[i + 1];
+      m.set(bi, (m.get(bi) ?? 0) + 1);
+    }
+    return m;
+  }
+
+  const ma = bgMap(na);
+  const mb = bgMap(nb);
+  let shared = 0;
+  for (const [bi, ca] of ma) {
+    const cb = mb.get(bi) ?? 0;
+    shared += Math.min(ca, cb);
+  }
+  return (2 * shared) / ((na.length - 1) + (nb.length - 1));
+}
+
 /** HTML 특수문자 이스케이프 (XSS 방지) */
 export function escapeHtml(str) {
   return String(str)

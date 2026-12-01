@@ -15,6 +15,9 @@
     .fail{ color: #F87171; font-weight: 600; }
     .summary { padding: 16px; background: #1A1D27; border-radius: 10px; margin-bottom: 24px; }
     code { background: #22263A; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    .section-pass { color: #4ADE80; }
+    .section-fail { color: #F87171; }
+    #demo-result { padding: 16px; background: #1A1D27; border-radius: 10px; font-size: 14px; white-space: pre-wrap; }
   </style>
 </head>
 <body>
@@ -26,24 +29,54 @@
   <h2>한글 유틸리티 (korean.js)</h2>
   <div id="test-korean"></div>
 
-  <h2>군말 감지 (fillerDetector.js)</h2>
-  <div id="test-filler"></div>
+  <h2>군말 감지 — 오탐 없음 (fillerDetector.js)</h2>
+  <div id="test-filler-fp"></div>
+
+  <h2>군말 감지 — 정탐 및 반복형 (fillerDetector.js)</h2>
+  <div id="test-filler-tp"></div>
+
+  <h2>군말 — Interim 중복 방지 (analyzeFillers)</h2>
+  <div id="test-filler-interim"></div>
 
   <h2>말하기 속도 (speedAnalyzer.js)</h2>
   <div id="test-speed"></div>
 
+  <h2>멈춤 감지 (pauseDetector.js)</h2>
+  <div id="test-pause"></div>
+
   <h2>대본 비교 (scriptMatcher.js)</h2>
   <div id="test-script"></div>
+
+  <h2>엣지 케이스 (edge cases)</h2>
+  <div id="test-edge"></div>
+
+  <h2>점수 계산 (scorer.js)</h2>
+  <div id="test-score"></div>
+
+  <h2>성능 (3000음절 비교)</h2>
+  <div id="test-perf"></div>
 
   <h2>슬라이드 파싱 (scriptParser.js)</h2>
   <div id="test-parser"></div>
 
+  <h2>데모 세션 통합 분석 (analyzeSession)</h2>
+  <div id="demo-result">로딩 중...</div>
+
   <script type="module">
     import { countSyllables, normalizeText, similarity, splitIntoSentences } from '../js/utils/korean.js';
-    import { detectFillers, calcFillerScore }         from '../js/analysis/fillerDetector.js';
-    import { calcSyllablesPerMinute, calcSpeedScore } from '../js/analysis/speedAnalyzer.js';
-    import { compareSlide }                           from '../js/analysis/scriptMatcher.js';
-    import { parseSlides, autoDistribute, secsToMinSec } from '../js/utils/scriptParser.js';
+    import { detectFillers, analyzeFillers, calcFillerScore } from '../js/analysis/fillerDetector.js';
+    import { calcSyllablesPerMinute, calcSpeedScore }         from '../js/analysis/speedAnalyzer.js';
+    import { detectPausesFromVolume, summarizePauses, calcPauseScore } from '../js/analysis/pauseDetector.js';
+    import { compareSlide, calcScriptMatchScore }             from '../js/analysis/scriptMatcher.js';
+    import { calcTotalScore, calcTimingScore }                from '../js/analysis/scorer.js';
+    import { analyzeSession }                                 from '../js/analysis/index.js';
+    import { parseSlides, autoDistribute, secsToMinSec }      from '../js/utils/scriptParser.js';
+    import {
+      FILLER_INSTANT, FILLER_HABIT,
+      NOISE_FLOOR_RMS,
+    } from '../js/utils/constants.js';
+
+    const ALL_FILLERS = [...FILLER_INSTANT, ...FILLER_HABIT];
 
     let total = 0, passed = 0;
 
@@ -65,7 +98,18 @@
       el.innerHTML = html;
     }
 
-    // ── korean.js 테스트 ──
+    // ── 헬퍼 ─────────────────────────────────────────────────────────────
+    /** RMS volumeFrames 생성: speak→pause→speak */
+    function makeFrames({ totalMs, pauseIntervals = [], frameInterval = 100, speakRms = 0.35, silentRms = 0.003 }) {
+      const frames = [];
+      for (let t = 0; t <= totalMs; t += frameInterval) {
+        const inPause = pauseIntervals.some(([s, e]) => t >= s && t < e);
+        frames.push({ t, rms: inPause ? silentRms : speakRms });
+      }
+      return frames;
+    }
+
+    // ── korean.js 테스트 ──────────────────────────────────────────────────
     runTests('test-korean', [
       { name: '음절 수: 안녕하세요',              expected: 5,  actual: countSyllables('안녕하세요') },
       { name: '음절 수: 빈 문자열',               expected: 0,  actual: countSyllables('') },
@@ -74,81 +118,353 @@
       { name: '유사도: 완전 다른 문자열 < 0.5',    expected: true, actual: similarity('가나다', '라마바') < 0.5 },
     ]);
 
-    // ── fillerDetector.js 테스트 (TODO: 3단계에서 채울 것) ──
-    // 오탐 케이스 포함:
-    // "그 사람은" → "그"는 군말 아님
-    // "저는" → "저"는 군말 아님
-    // "이제 시작하겠습니다" → "이제"는 군말 O
-    // "어떻게" → "어"는 군말 아님
-    // "음악" → "음"은 군말 아님
-    runTests('test-filler', [
-      { name: '(TODO) 오탐 테스트는 3단계에서 추가', expected: 'pending', actual: 'pending' },
+    // ── 군말 오탐(False Positive) 없음 테스트 ────────────────────────────
+    runTests('test-filler-fp', [
+      { name: '"그 사람은" → 군말 0개 ("그" 오탐 방지)',
+        expected: 0, actual: detectFillers(ALL_FILLERS, '그 사람은').reduce((s,r)=>s+r.count,0) },
+      { name: '"저는" → 군말 0개',
+        expected: 0, actual: detectFillers(ALL_FILLERS, '저는').reduce((s,r)=>s+r.count,0) },
+      { name: '"어떻게" → 군말 0개 ("어" 오탐 방지)',
+        expected: 0, actual: detectFillers(ALL_FILLERS, '어떻게').reduce((s,r)=>s+r.count,0) },
+      { name: '"음악" → 군말 0개 ("음" 오탐 방지)',
+        expected: 0, actual: detectFillers(ALL_FILLERS, '음악').reduce((s,r)=>s+r.count,0) },
+      { name: '"아마" → 군말 0개 ("아" 오탐 방지)',
+        expected: 0, actual: detectFillers(ALL_FILLERS, '아마').reduce((s,r)=>s+r.count,0) },
+      { name: '"사실상" → 군말 0개 ("사실" 오탐 방지)',
+        expected: 0, actual: detectFillers(ALL_FILLERS, '사실상').reduce((s,r)=>s+r.count,0) },
     ]);
 
-    // ── speedAnalyzer.js 테스트 ──
+    // ── 군말 정탐(True Positive) 테스트 ──────────────────────────────────
+    runTests('test-filler-tp', [
+      { name: '"어 오늘은" → "어" 1개',
+        expected: 1, actual: detectFillers(ALL_FILLERS, '어 오늘은').reduce((s,r)=>s+r.count,0) },
+      { name: '"음… 그니까" → 군말 2개 (음, 그니까)',
+        expected: 2, actual: detectFillers(ALL_FILLERS, '음… 그니까').reduce((s,r)=>s+r.count,0) },
+      { name: '"약간 그런 느낌" → "약간" 1개',
+        expected: 1, actual: detectFillers(ALL_FILLERS, '약간 그런 느낌').reduce((s,r)=>s+r.count,0) },
+      { name: '"으으음" → 반복형 "으음" 1개',
+        expected: 1, actual: detectFillers(ALL_FILLERS, '으으음').reduce((s,r)=>s+r.count,0) },
+      { name: '"이제 시작하겠습니다" → "이제" 1개',
+        expected: 1, actual: detectFillers(ALL_FILLERS, '이제 시작하겠습니다').reduce((s,r)=>s+r.count,0) },
+      { name: '"어어 음 그니까" → 3개',
+        expected: 3, actual: detectFillers(ALL_FILLERS, '어어 음 그니까').reduce((s,r)=>s+r.count,0) },
+    ]);
+
+    // ── Interim 중복 방지 테스트 ─────────────────────────────────────────
+    (() => {
+      // 같은 resultIndex에서 interim에 "어"가 있고 final에는 없는 경우 → 1회만 집계
+      const segs1 = [
+        { resultIndex: 0, isFinal: false, startMs: 0, endMs: 1000, slideIndex: 0,
+          interimTexts: [], text: '어 오늘은' },
+        { resultIndex: 0, isFinal: true,  startMs: 0, endMs: 2000, slideIndex: 0,
+          interimTexts: ['어 오늘은'], text: '오늘은' },
+      ];
+      const r1 = analyzeFillers(segs1);
+
+      // 다른 resultIndex: "어" (ri=0) + "음" (ri=1) → 2회
+      const segs2 = [
+        { resultIndex: 0, isFinal: true, startMs: 0, endMs: 1000, slideIndex: 0,
+          interimTexts: [], text: '어 안녕하세요' },
+        { resultIndex: 1, isFinal: true, startMs: 1500, endMs: 3000, slideIndex: 0,
+          interimTexts: [], text: '음 발표 시작할게요' },
+      ];
+      const r2 = analyzeFillers(segs2);
+
+      // interim에 "어" 2번, final에도 "어" 1번 → max = 2 (합산 아님)
+      const segs3 = [
+        { resultIndex: 0, isFinal: false, startMs: 0, endMs: 500, slideIndex: 0,
+          interimTexts: [], text: '어 어 그니까' },
+        { resultIndex: 0, isFinal: true,  startMs: 0, endMs: 2000, slideIndex: 0,
+          interimTexts: ['어 어 그니까'], text: '어 그니까 오늘' },
+      ];
+      const r3 = analyzeFillers(segs3);
+
+      runTests('test-filler-interim', [
+        { name: '같은 ri: interim "어 오늘은" + final "오늘은" → 1회',
+          expected: 1, actual: r1.total },
+        { name: '다른 ri: ri=0 "어" + ri=1 "음" → 2회',
+          expected: 2, actual: r2.total },
+        { name: '같은 ri: interim "어 어 그니까"(어2+그니까1), final "어 그니까"(어1+그니까1) → max: 어2+그니까1=3',
+          expected: 3, actual: r3.total },
+      ]);
+    })();
+
+    // ── 말하기 속도 테스트 ────────────────────────────────────────────────
     runTests('test-speed', [
       { name: 'SPM 300 → 최고 점수 (20점)',  expected: 20, actual: calcSpeedScore(300) },
       { name: 'SPM 400 → 감점',              expected: true, actual: calcSpeedScore(400) < 20 },
       { name: 'SPM 100 → 0점',               expected: 0,  actual: calcSpeedScore(100) },
+      { name: 'calcSPM: 300음절/60s = 300',
+        expected: 300, actual: calcSyllablesPerMinute('안'.repeat(300), 60000) },
+      { name: 'calcSPM: 멈춤 30s 제외 후 → 600',
+        expected: 600, actual: calcSyllablesPerMinute('안'.repeat(300), 60000, [{startMs:0, endMs:30000}]) },
     ]);
 
-    // ── scriptMatcher.js 테스트 (TODO: 3단계) ──
-    runTests('test-script', [
-      { name: '(TODO) 대본 비교는 3단계에서 추가', expected: 'pending', actual: 'pending' },
-    ]);
+    // ── 멈춤 감지 테스트 ──────────────────────────────────────────────────
+    (() => {
+      const noiseBaseline = 0.003;
+      const opts = { durationMs: 10000, edgeExcludeMs: 500 };
 
-    // ── scriptParser.js 테스트 ──
+      // 1.9초 침묵 → 미감지
+      const frames19 = makeFrames({ totalMs: 10000, pauseIntervals: [[3000, 4900]], frameInterval: 100 });
+      const p19 = detectPausesFromVolume(frames19, noiseBaseline, opts);
+
+      // 2.1초 침묵 → 감지
+      const frames21 = makeFrames({ totalMs: 10000, pauseIntervals: [[3000, 5100]], frameInterval: 100 });
+      const p21 = detectPausesFromVolume(frames21, noiseBaseline, opts);
+
+      // 세션 시작 직후 침묵 (100ms 시작) → 가장자리 제외
+      const framesEdgeStart = makeFrames({ totalMs: 10000, pauseIntervals: [[100, 3000]], frameInterval: 100 });
+      const pEdgeStart = detectPausesFromVolume(framesEdgeStart, noiseBaseline, opts);
+
+      // 세션 종료 직전 침묵 → 가장자리 제외
+      const framesEdgeEnd = makeFrames({ totalMs: 10000, pauseIntervals: [[7000, 9900]], frameInterval: 100 });
+      const pEdgeEnd = detectPausesFromVolume(framesEdgeEnd, noiseBaseline, opts);
+
+      // noiseBaseline=0 → threshold = NOISE_FLOOR_RMS (0.01)
+      const frames0 = makeFrames({ totalMs: 10000, pauseIntervals: [[3000, 5500]], frameInterval: 100, silentRms: 0.005 });
+      const p0 = detectPausesFromVolume(frames0, 0, opts);
+
+      // 멈춤 없음 → 20점 만점
+      const scoreNoPause = calcPauseScore([], 180000);
+
+      // 3회 멈춤 (각 3s, 180s 총) → 감점
+      const threePauses = [{startMs:10000,endMs:13000},{startMs:60000,endMs:63000},{startMs:120000,endMs:123000}];
+      const scoreThree  = calcPauseScore(threePauses, 180000);
+
+      runTests('test-pause', [
+        { name: '1.9s 침묵 → 미감지 (count=0)',   expected: 0, actual: p19.length },
+        { name: '2.1s 침묵 → 감지 (count=1)',      expected: 1, actual: p21.length },
+        { name: '시작 가장자리 (100ms 시작) → 제외', expected: 0, actual: pEdgeStart.length },
+        { name: '종료 가장자리 (9.9s 종료) → 제외', expected: 0, actual: pEdgeEnd.length },
+        { name: 'baseline=0 → NOISE_FLOOR_RMS 적용, 감지',
+          expected: 1, actual: p0.length },
+        { name: '멈춤 없음 → 멈춤 점수 20점 만점',  expected: 20, actual: scoreNoPause },
+        { name: '3회 멈춤 → 20점 미만',             expected: true, actual: scoreThree < 20 },
+        { name: '3회 멈춤 → 0점 이상',              expected: true, actual: scoreThree >= 0 },
+      ]);
+    })();
+
+    // ── 대본 비교 테스트 ──────────────────────────────────────────────────
+    (() => {
+      // 완전 일치
+      const r1 = compareSlide(
+        '오늘 발표를 시작하겠습니다.',
+        '오늘 발표를 시작하겠습니다'
+      );
+
+      // 조사 차이만 (높은 유사도 → match 또는 paraphrase)
+      const r2 = compareSlide(
+        '오늘 발표에서 세 가지 활용법을 소개하겠습니다.',
+        '오늘 발표에서 세 가지 활용법을 설명하겠습니다'
+      );
+
+      // 단어 순서 변경 → paraphrase
+      const r3 = compareSlide(
+        '어려운 개념은 AI로 쉽게 이해할 수 있습니다.',
+        'AI로 어려운 개념을 쉽게 이해하면 됩니다'
+      );
+
+      // 완전 누락 (무관한 발화)
+      const r4 = compareSlide(
+        'AI가 제공하는 정보는 항상 사실 확인이 필요합니다.',
+        '완전히 무관한 주제의 발화입니다'
+      );
+
+      // 즉흥 발언 감지: 대본보다 훨씬 긴 발화
+      const r5 = compareSlide(
+        '간단합니다.',
+        '이건 대본에 없는 완전히 즉흥적인 내용입니다 길게 말하면 즉흥 발언으로 판정됩니다 정말 길게 늘어놓는 중입니다'
+      );
+
+      // 빈 발화 → matchRate 0, improvised false
+      const r6 = compareSlide(
+        '오늘 발표를 시작하겠습니다.',
+        ''
+      );
+
+      runTests('test-script', [
+        { name: '완전 일치 → status "match"',
+          expected: 'match', actual: r1.sentences[0]?.status },
+        { name: '완전 일치 → matchRate ≥ 0.8',
+          expected: true, actual: r1.matchRate >= 0.8 },
+        { name: '단어 차이 적음 → sim ≥ 0.5',
+          expected: true, actual: (r2.sentences[0]?.sim ?? 0) >= 0.5 },
+        { name: '단어 순서 변경 → status "paraphrase"',
+          expected: 'paraphrase', actual: r3.sentences[0]?.status },
+        { name: '완전 누락 → status "omit"',
+          expected: 'omit', actual: r4.sentences[0]?.status },
+        { name: '즉흥 발언 감지 → improvised true',
+          expected: true, actual: r5.improvised },
+        { name: '빈 발화 → matchRate 0',
+          expected: 0, actual: r6.matchRate },
+        { name: '빈 발화 → improvised false',
+          expected: false, actual: r6.improvised },
+        { name: 'calcScriptMatchScore(1.0) → 25점',
+          expected: 25, actual: calcScriptMatchScore(1.0) },
+        { name: 'calcScriptMatchScore(0.0) → 0점',
+          expected: 0, actual: calcScriptMatchScore(0.0) },
+      ]);
+    })();
+
+    // ── 엣지 케이스 ───────────────────────────────────────────────────────
+    (() => {
+      // 빈 대본
+      const emptyScript = compareSlide('', '어떤 발화');
+      // durationMs=0 에서 SPM
+      const spmZero = calcSyllablesPerMinute('안녕', 0);
+      // targetSeconds=0 → 타이밍 점수 최대
+      const timingZeroTarget = calcTimingScore([{ durationMs: 30000, targetSeconds: 0 }]);
+      // 단일 슬라이드 타이밍
+      const timingSingle = calcTimingScore([{ durationMs: 35000, targetSeconds: 35 }]);
+      // 대본 없음
+      const noScript = compareSlide(undefined, '발화');
+
+      runTests('test-edge', [
+        { name: '빈 대본 → sentences []',
+          expected: 0, actual: emptyScript.sentences.length },
+        { name: '빈 대본 → matchRate 0',
+          expected: 0, actual: emptyScript.matchRate },
+        { name: 'durationMs=0 → SPM 0 이상',
+          expected: true, actual: spmZero >= 0 },
+        { name: 'targetSeconds=0 → 타이밍 최대점수 (오차 없음 처리)',
+          expected: 15, actual: timingZeroTarget },
+        { name: '단일 슬라이드 완벽 타이밍 → 15점',
+          expected: 15, actual: timingSingle },
+        { name: 'undefined 대본 → 오류 없이 빈 결과',
+          expected: 0, actual: noScript.sentences.length },
+      ]);
+    })();
+
+    // ── 점수 계산 테스트 ──────────────────────────────────────────────────
+    (() => {
+      const perfect = calcTotalScore({
+        spm: 300, fillerCount: 0, speakMinutes: 3,
+        pauses: [], totalMs: 180000,
+        matchRate: 1.0,
+        slideTimings: [
+          { durationMs: 35000, targetSeconds: 35 },
+          { durationMs: 40000, targetSeconds: 40 },
+        ],
+      });
+
+      const worst = calcTotalScore({
+        spm: 50, fillerCount: 100, speakMinutes: 0.5,
+        pauses: Array.from({length: 10}, (_,i) => ({ startMs: i*10000+5000, endMs: i*10000+10000 })),
+        totalMs: 180000,
+        matchRate: 0.0,
+        slideTimings: [{ durationMs: 180000, targetSeconds: 10 }],
+      });
+
+      const itemSum = perfect.speed + perfect.filler + perfect.pause + perfect.scriptMatch + perfect.timing;
+
+      runTests('test-score', [
+        { name: '완벽 세션 → total 100점',
+          expected: 100, actual: perfect.total },
+        { name: '최악 세션 → total 0 이상',
+          expected: true, actual: worst.total >= 0 },
+        { name: '최악 세션 → total 100 이하',
+          expected: true, actual: worst.total <= 100 },
+        { name: '항목 합계 = total (클램프 확인)',
+          expected: perfect.total, actual: itemSum },
+        { name: '완벽 세션 speed=20',  expected: 20, actual: perfect.speed },
+        { name: '완벽 세션 filler=20', expected: 20, actual: perfect.filler },
+        { name: '완벽 세션 pause=20',  expected: 20, actual: perfect.pause },
+        { name: '완벽 세션 scriptMatch=25', expected: 25, actual: perfect.scriptMatch },
+        { name: '완벽 세션 timing=15', expected: 15, actual: perfect.timing },
+      ]);
+    })();
+
+    // ── 성능 테스트 (3000음절 대본 비교 < 200ms) ──────────────────────────
+    (() => {
+      const baseSent = '생성형 AI를 활용한 효과적인 학습 방법에 대해서 자세히 설명하겠습니다';
+      // 슬라이드당 12문장 × 25음절 ≈ 300음절, 10슬라이드 → 3000음절
+      const slideScript = Array.from({ length: 12 }, () => baseSent).join('\n');
+      const slideSpoken = Array.from({ length: 12 }, () => baseSent).join(' ');
+
+      const t0 = performance.now();
+      for (let i = 0; i < 10; i++) compareSlide(slideScript, slideSpoken);
+      const elapsed = performance.now() - t0;
+
+      runTests('test-perf', [
+        { name: `3000음절 10슬라이드 비교 (실측: ${elapsed.toFixed(0)}ms) < 200ms`,
+          expected: true, actual: elapsed < 200 },
+      ]);
+    })();
+
+    // ── 슬라이드 파싱 테스트 (기존) ──────────────────────────────────────
     runTests('test-parser', [
-      // parseSlides: 기본 구분
       { name: 'parseSlides: --- 2개 → 슬라이드 3개',
-        expected: 3,
-        actual: parseSlides('A\n---\nB\n---\nC').length },
-      // 앞뒤 공백 허용
+        expected: 3, actual: parseSlides('A\n---\nB\n---\nC').length },
       { name: 'parseSlides: 앞뒤 공백 있는 --- 도 구분자로 처리',
-        expected: 2,
-        actual: parseSlides('A\n  ---  \nB').length },
-      // 연속 --- (빈 슬라이드 허용)
+        expected: 2, actual: parseSlides('A\n  ---  \nB').length },
       { name: 'parseSlides: 연속 --- → 빈 슬라이드 포함',
-        expected: 3,
-        actual: parseSlides('A\n---\n---\nB').length },
-      // 맨 앞 ---
+        expected: 3, actual: parseSlides('A\n---\n---\nB').length },
       { name: 'parseSlides: 맨 앞 --- → 첫 슬라이드가 빈 문자열',
-        expected: '',
-        actual: parseSlides('---\nB')[0] },
-      // 맨 뒤 ---
+        expected: '', actual: parseSlides('---\nB')[0] },
       { name: 'parseSlides: 맨 뒤 --- → 마지막 슬라이드가 빈 문자열',
-        expected: '',
-        actual: parseSlides('A\n---')[1] },
-      // --- 없으면 슬라이드 1개
+        expected: '', actual: parseSlides('A\n---')[1] },
       { name: 'parseSlides: --- 없으면 슬라이드 1개',
-        expected: 1,
-        actual: parseSlides('내용만 있는 대본').length },
-      // 빈 문자열
+        expected: 1, actual: parseSlides('내용만 있는 대본').length },
       { name: 'parseSlides: 빈 문자열 → [""]',
-        expected: 1,
-        actual: parseSlides('').length },
-
-      // autoDistribute: 합계 일치
+        expected: 1, actual: parseSlides('').length },
       { name: 'autoDistribute: 합계가 totalSecs와 정확히 일치',
-        expected: 180,
-        actual: autoDistribute(180, [100, 150, 200, 80, 120]).reduce((a, b) => a + b, 0) },
-      // 균등 배분 (음절 0)
+        expected: 180, actual: autoDistribute(180, [100, 150, 200, 80, 120]).reduce((a, b) => a + b, 0) },
       { name: 'autoDistribute: 음절 0일 때 균등 배분 합계 일치',
-        expected: 60,
-        actual: autoDistribute(60, [0, 0, 0]).reduce((a, b) => a + b, 0) },
-      // 반올림 오차 보정 (1초 나머지)
+        expected: 60, actual: autoDistribute(60, [0, 0, 0]).reduce((a, b) => a + b, 0) },
       { name: 'autoDistribute: 나머지 1초 보정 (10초, 3슬라이드)',
-        expected: 10,
-        actual: autoDistribute(10, [1, 1, 1]).reduce((a, b) => a + b, 0) },
-
-      // secsToMinSec
+        expected: 10, actual: autoDistribute(10, [1, 1, 1]).reduce((a, b) => a + b, 0) },
       { name: 'secsToMinSec: 65초 → "1:05"',   expected: '1:05', actual: secsToMinSec(65) },
       { name: 'secsToMinSec: 0초 → "0:00"',    expected: '0:00', actual: secsToMinSec(0)  },
       { name: 'secsToMinSec: 3600초 → "60:00"', expected: '60:00', actual: secsToMinSec(3600) },
     ]);
 
+    // ── 최종 요약 ─────────────────────────────────────────────────────────
     document.getElementById('summary').textContent =
       `${passed} / ${total} 통과 ${passed === total ? '✅' : '❌'}`;
+
+    // ── 데모 세션 통합 분석 (async) ───────────────────────────────────────
+    (async () => {
+      const el = document.getElementById('demo-result');
+      try {
+        const [sessionRes, scriptRes] = await Promise.all([
+          fetch('../data/demo/sample-session.json'),
+          fetch('../data/demo/sample-script.json'),
+        ]);
+        const rawSession     = await sessionRes.json();
+        const scriptSnapshot = rawSession.scriptSnapshot;
+
+        const result = analyzeSession(rawSession, scriptSnapshot);
+
+        const lines = [
+          `── 데모 세션 분석 결과 ──`,
+          `총점: ${result.scores.total}점`,
+          `  속도: ${result.scores.speed}점  군말: ${result.scores.filler}점  멈춤: ${result.scores.pause}점`,
+          `  대본: ${result.scores.scriptMatch}점  타이밍: ${result.scores.timing}점`,
+          ``,
+          `분당 음절: ${result.spm} SPM`,
+          `군말 총계: ${result.fillers.total}회 (인스턴트: ${JSON.stringify(result.fillers.instants)}, 습관어: ${JSON.stringify(result.fillers.habits)})`,
+          `멈춤 감지: ${result.pauses.length}회`,
+          `대본 충실도: ${(result.overallMatchRate * 100).toFixed(1)}%`,
+          `발화 시간: ${result.speakMinutes.toFixed(2)}분`,
+          ``,
+          `슬라이드별 타이밍:`,
+          ...result.slideTimingData.map(s =>
+            `  Slide ${s.index}: 실제 ${(s.durationMs/1000).toFixed(0)}s / 목표 ${s.targetSeconds}s`
+          ),
+          ``,
+          `코칭 조언 (${result.coaching.length}개):`,
+          ...result.coaching.map((c, i) => `  ${i+1}. [${c.area}] ${c.message}`),
+          ``,
+          `※ 군말 8-12개 목표: ${result.fillers.total >= 8 && result.fillers.total <= 12 ? '✅' : '❌'} (${result.fillers.total}개)`,
+          `※ 멈춤 3회 목표: ${result.pauses.length === 3 ? '✅' : '❌'} (${result.pauses.length}회)`,
+          `※ Slide2 30%+ 초과: ${result.slideTimingData[2] && (result.slideTimingData[2].durationMs/1000) >= result.slideTimingData[2].targetSeconds * 1.3 ? '✅' : '❌'}`,
+        ];
+        el.textContent = lines.join('\n');
+      } catch (e) {
+        el.textContent = `오류: ${e.message}`;
+      }
+    })();
   </script>
 </body>
 </html>

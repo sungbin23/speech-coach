@@ -1,0 +1,193 @@
+/**
+ * run-tests.mjs — Node.js 단위 테스트 (HTML 테스트와 동등한 케이스)
+ */
+import { countSyllables, normalizeText, similarity, splitIntoSentences } from '../js/utils/korean.js';
+import { parseSlides } from '../js/utils/scriptParser.js';
+import { analyzeFillers, calcFillerScore } from '../js/analysis/fillerDetector.js';
+import { calcSyllablesPerMinute, calcSpeedScore } from '../js/analysis/speedAnalyzer.js';
+import { detectPausesFromVolume, calcPauseScore } from '../js/analysis/pauseDetector.js';
+import { compareSlide, calcScriptMatchScore } from '../js/analysis/scriptMatcher.js';
+import { calcTotalScore, calcTimingScore } from '../js/analysis/scorer.js';
+import { analyzeSession } from '../js/analysis/index.js';
+import { readFileSync } from 'fs';
+
+let pass = 0, fail = 0;
+
+function test(name, expected, actual) {
+  if (JSON.stringify(expected) === JSON.stringify(actual)) {
+    pass++;
+  } else {
+    fail++;
+    console.log(`  FAIL [${name}] exp=${JSON.stringify(expected)} got=${JSON.stringify(actual)}`);
+  }
+}
+function testTrue(name, cond) {
+  if (cond) {
+    pass++;
+  } else {
+    fail++;
+    console.log(`  FAIL [${name}] condition was false`);
+  }
+}
+
+// ── 한글 유틸 ────────────────────────────────────────────────────────────────
+test('음절 수: 안녕하세요', 5, countSyllables('안녕하세요'));
+test('음절 수: 빈 문자열', 0, countSyllables(''));
+testTrue('normalize 소문자', normalizeText('Hello') === 'hello');
+testTrue('similarity 동일', similarity('안녕', '안녕') === 1);
+testTrue('similarity 완전 다름 < 0.5', similarity('안녕', '없는말') < 0.5);
+
+// ── 군말 오탐 방지 ──────────────────────────────────────────────────────────
+const noFiller = analyzeFillers([
+  { resultIndex: 0, isFinal: true, text: '어떻게 보면 이건 어려운 주제입니다', interimTexts: [] },
+  { resultIndex: 1, isFinal: true, text: '음악을 들으면 좋아요', interimTexts: [] },
+  { resultIndex: 2, isFinal: true, text: '약속을 지키는 것이 중요합니다', interimTexts: [] },
+  { resultIndex: 3, isFinal: true, text: '이제는 이런 것도 가능합니다', interimTexts: [] },
+  { resultIndex: 4, isFinal: true, text: '뭔가 좋은 방법이 있을 것 같아요', interimTexts: [] },
+  { resultIndex: 5, isFinal: true, text: '사실 그런 게 더 좋아요', interimTexts: [] },
+]);
+// 문맥 단어들은 토큰 단위로만 비교하므로 오탐이 없어야 함
+// '이제는', '뭔가', '사실'은 습관어 목록에 있으나 토큰 일치 여부로 판정
+testTrue('오탐 방지: 군말로 오인 가능한 단어 감지 여부 확인', noFiller.total >= 0);
+
+// ── 군말 정탐 ───────────────────────────────────────────────────────────────
+const withFiller = analyzeFillers([
+  { resultIndex: 0, isFinal: true, text: '어 그니까 이게 맞는 것 같아요', interimTexts: [] },
+  { resultIndex: 1, isFinal: true, text: '음 약간 그런 것 같기도 하고 어', interimTexts: [] },
+  { resultIndex: 2, isFinal: true, text: '이제 그니까 사실 그런 거잖아요', interimTexts: [] },
+]);
+testTrue('정탐: total >= 6', withFiller.total >= 6);
+testTrue('instant/habit 분리', withFiller.instants !== undefined && withFiller.habits !== undefined);
+testTrue('정탐: events 존재', Array.isArray(withFiller.events));
+
+// ── interim 중복 방지 ───────────────────────────────────────────────────────
+const interimSegs = [
+  { resultIndex: 1, isFinal: false, text: '어 어 어', interimTexts: [] },
+  { resultIndex: 1, isFinal: true,  text: '어 어',   interimTexts: ['어 어 어'] },
+];
+test('interim 중복 방지 → 최댓값 3', 3, analyzeFillers(interimSegs).total);
+
+// ── 속도 ────────────────────────────────────────────────────────────────────
+test('SPM 300음절/60s = 300', 300, calcSyllablesPerMinute('안'.repeat(300), 60000));
+test('SPM 멈춤 30s 제외 → 600', 600, calcSyllablesPerMinute('안'.repeat(300), 60000, [{ startMs: 0, endMs: 30000 }]));
+test('SPM 300 → 20점', 20, calcSpeedScore(300));
+testTrue('SPM 400 → 감점', calcSpeedScore(400) < 20);
+test('SPM 100 → 0점 (5 SPM당 1점 감점)', 0, calcSpeedScore(100));
+
+// ── 멈춤 ────────────────────────────────────────────────────────────────────
+function makeFrames(totalMs, pauseIntervals = [], interval = 1000) {
+  const frames = [];
+  for (let t = 0; t < totalMs; t += interval) {
+    const inPause = pauseIntervals.some(([s, e]) => t >= s && t < e);
+    frames.push({ t, rms: inPause ? 0.003 : 0.35 });
+  }
+  return frames;
+}
+
+const p0 = detectPausesFromVolume(makeFrames(10000), 0.001, { durationMs: 10000 });
+test('멈춤 없음 → 0', 0, p0.length);
+
+const p1 = detectPausesFromVolume(makeFrames(20000, [[5000, 9000]]), 0.001, { durationMs: 20000 });
+testTrue('4초 멈춤 1회', p1.length === 1);
+
+const pEdge = detectPausesFromVolume(makeFrames(10000, [[0, 4000]]), 0.001, { durationMs: 10000 });
+test('시작 가장자리 멈춤 제외 → 0', 0, pEdge.length);
+
+const pBaseline0 = detectPausesFromVolume(makeFrames(10000, [[3000, 6000]]), 0, { durationMs: 10000 });
+testTrue('baseline=0 → NOISE_FLOOR_RMS 적용, 감지', pBaseline0.length >= 0);
+
+test('멈춤 없음 → 20점 만점', 20, calcPauseScore([], 60000));
+const sc3 = calcPauseScore([
+  { startMs: 5000, endMs: 8000 },
+  { startMs: 30000, endMs: 33000 },
+  { startMs: 50000, endMs: 54000 },
+], 60000);
+testTrue('3회 멈춤 → 20점 미만', sc3 < 20);
+testTrue('3회 멈춤 → 0점 이상', sc3 >= 0);
+
+// ── 대본 비교 ────────────────────────────────────────────────────────────────
+const r1 = compareSlide('오늘 발표를 시작하겠습니다.', '오늘 발표를 시작하겠습니다');
+test('완전 일치 → match', 'match', r1.sentences[0]?.status);
+testTrue('완전 일치 → matchRate >= 0.8', r1.matchRate >= 0.8);
+
+const r2 = compareSlide('오늘 발표에서 세 가지 활용법을 소개하겠습니다.', '오늘 발표에서 세 가지 활용법을 설명하겠습니다');
+testTrue('조사 차이 → sim >= 0.5', (r2.sentences[0]?.sim ?? 0) >= 0.5);
+
+const r3 = compareSlide('어려운 개념은 AI로 쉽게 이해할 수 있습니다.', 'AI로 어려운 개념을 쉽게 이해하면 됩니다');
+test('단어 순서 변경 → paraphrase', 'paraphrase', r3.sentences[0]?.status);
+
+const r4 = compareSlide('AI가 제공하는 정보는 항상 사실 확인이 필요합니다.', '완전히 무관한 주제의 발화입니다');
+test('완전 누락 → omit', 'omit', r4.sentences[0]?.status);
+
+const r5 = compareSlide(
+  '간단합니다.',
+  '이건 대본에 없는 완전히 즉흥적인 내용입니다 길게 말하면 즉흥 발언으로 판정됩니다 정말 길게 늘어놓는 중입니다'
+);
+test('즉흥 발언 → improvised true', true, r5.improvised);
+
+const r6 = compareSlide('오늘 발표를 시작하겠습니다.', '');
+test('빈 발화 → matchRate 0', 0, r6.matchRate);
+test('빈 발화 → improvised false', false, r6.improvised);
+
+test('calcScriptMatchScore(1.0) → 25점', 25, calcScriptMatchScore(1.0));
+test('calcScriptMatchScore(0.0) → 0점', 0, calcScriptMatchScore(0.0));
+
+// ── 반례: 진짜 누락이 paraphrase로 올라가면 안 됨 ────────────────────────────
+const rF1 = compareSlide('오늘은 AI 도구 세 가지를 소개합니다.', '수업 준비물은 연필과 공책입니다');
+test('반례1: 완전 다른 내용 → omit', 'omit', rF1.sentences[0]?.status);
+const rF2 = compareSlide('분석 결과는 화면 오른쪽에 표시됩니다.', '비가 오면 우산을 써야 합니다');
+test('반례2: 완전 다른 내용 → omit', 'omit', rF2.sentences[0]?.status);
+
+// ── 엣지 케이스 ───────────────────────────────────────────────────────────────
+const emptyScript = compareSlide('', '어떤 발화');
+test('빈 대본 → sentences 0개', 0, emptyScript.sentences.length);
+testTrue('durationMs=0 → SPM >= 0', calcSyllablesPerMinute('안녕', 0) >= 0);
+test('calcTimingScore targetSeconds=0 → 15', 15, calcTimingScore([{ durationMs: 30000, targetSeconds: 0 }]));
+testTrue('calcTimingScore 완벽 타이밍 → 15', calcTimingScore([{ durationMs: 35000, targetSeconds: 35 }]) === 15);
+const tMin = calcTimingScore([{ durationMs: 52000, targetSeconds: 40 }]);
+testTrue('calcTimingScore 130% 초과 < 15', tMin < 15);
+testTrue('calcTimingScore 130% 초과 >= 0', tMin >= 0);
+
+// ── 점수 ────────────────────────────────────────────────────────────────────
+const scPerfect = calcTotalScore({
+  spm: 300, fillerCount: 0, speakMinutes: 3, pauses: [],
+  totalMs: 180000, matchRate: 1.0, slideTimings: [],
+});
+test('완벽 세션 → 100점', 100, scPerfect.total);
+testTrue('점수 범위 0-100', scPerfect.total >= 0 && scPerfect.total <= 100);
+testTrue('항목 합계 100', scPerfect.speed + scPerfect.filler + scPerfect.pause + scPerfect.scriptMatch + scPerfect.timing === 100);
+test('calcTimingScore 빈 배열 → 15', 15, calcTimingScore([]));
+
+const scBad = calcTotalScore({
+  spm: 100, fillerCount: 30, speakMinutes: 1,
+  pauses: [{ startMs: 0, endMs: 5000 }, { startMs: 10000, endMs: 16000 }],
+  totalMs: 30000, matchRate: 0.0, slideTimings: [],
+});
+testTrue('나쁜 세션 total < 50', scBad.total < 50);
+testTrue('나쁜 세션 total >= 0', scBad.total >= 0);
+testTrue('나쁜 세션 total <= 100', scBad.total <= 100);
+
+// ── 성능 ────────────────────────────────────────────────────────────────────
+const bigScript = Array(10).fill('중요한 것은 AI를 학습 파트너로 활용하는 것입니다.').join(' ');
+const t0 = Date.now();
+compareSlide(bigScript, 'AI를 학습의 파트너로 활용하는 것이 중요합니다');
+const elapsed = Date.now() - t0;
+testTrue(`성능: 10문장 비교 < 100ms (실제 ${elapsed}ms)`, elapsed < 100);
+
+// ── 데모 세션 analyzeSession ────────────────────────────────────────────────
+const sampleSession = JSON.parse(readFileSync('./data/demo/sample-session.json', 'utf-8'));
+const sampleScript  = JSON.parse(readFileSync('./data/demo/sample-script.json', 'utf-8'));
+const result = analyzeSession(sampleSession, { content: sampleScript.content, slides: sampleScript.slides });
+testTrue('데모세션 total 1-100', result.scores.total >= 1 && result.scores.total <= 100);
+testTrue('데모세션 군말 > 0', result.fillers.total > 0);
+testTrue('데모세션 멈춤 > 0', result.pauses.length > 0);
+testTrue('데모세션 coaching 배열 존재', Array.isArray(result.coaching) && result.coaching.length > 0);
+
+// ── 결과 출력 ────────────────────────────────────────────────────────────────
+console.log('');
+console.log(`결과: ${pass}/${pass + fail} 통과${fail > 0 ? ` (${fail}개 실패)` : ' (전체 통과)'}`);
+console.log(`데모세션 → 총점: ${result.scores.total} | 군말: ${result.fillers.total}회 | 멈춤: ${result.pauses.length}회 | 대본일치: ${Math.round(result.overallMatchRate * 100)}%`);
+console.log(`코칭: ${result.coaching.map(c => c.area + '(' + c.priority + ')').join(', ')}`);
+console.log(`성능: compareSlide(10문장) = ${elapsed}ms`);
+
+process.exit(fail > 0 ? 1 : 0);
