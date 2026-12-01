@@ -51,6 +51,8 @@ function handleRoute() {
     setTimeout(() => {
       try {
         match.handler(main, match.params);
+        // 첫 번째 뷰 렌더 성공 시 초기 로딩 타임아웃 해제
+        if (window._loadTimer) { clearTimeout(window._loadTimer); delete window._loadTimer; }
       } catch (e) {
         console.error('[router] 뷰 렌더 오류:', e);
         main.innerHTML = `<div class="page"><p class="text-danger">페이지를 불러오는 중 오류가 발생했습니다.</p></div>`;

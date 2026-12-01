@@ -126,10 +126,10 @@ function renderMetrics(session) {
   const dur = session.totalDuration ? formatDuration(session.totalDuration * 1000) : '—';
 
   const metrics = [
-    { label: '분당 음절',    value: a.syllablesPerMinute ? `${a.syllablesPerMinute}`, sub: '음절/분' },
-    { label: '군말',         value: a.fillerCount != null ? `${a.fillerCount}회`, sub: '감지됨' },
-    { label: '멈춤',         value: a.pauseCount  != null ? `${a.pauseCount}회`, sub: '2초 이상' },
-    { label: '대본 일치율',  value: a.scriptMatchRate != null ? `${Math.round(a.scriptMatchRate * 100)}%`, sub: '' },
+    { label: '분당 음절',    value: a.syllablesPerMinute != null ? `${a.syllablesPerMinute}` : '—', sub: '음절/분' },
+    { label: '군말',         value: a.fillerCount        != null ? `${a.fillerCount}회`        : '—', sub: '감지됨' },
+    { label: '멈춤',         value: a.pauseCount         != null ? `${a.pauseCount}회`         : '—', sub: '2초 이상' },
+    { label: '대본 일치율',  value: a.scriptMatchRate    != null ? `${Math.round(a.scriptMatchRate * 100)}%` : '—', sub: '' },
     { label: '총 소요 시간', value: dur, sub: '' },
   ];
 
