@@ -2,21 +2,26 @@
  * onboarding.css — 온보딩 화면 전용 스타일
  */
 
+/* 뷰포트 세로 중앙 정렬 (1440×900 기준 스크롤 없이 표시) */
 .page-onboarding {
-  max-width: 640px;
-  padding-top: var(--sp-16);
-  padding-bottom: var(--sp-16);
+  min-height: calc(100dvh - var(--nav-height));
+  padding-top: var(--sp-8);
+  padding-bottom: var(--sp-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
 }
 
 /* 히어로 섹션 */
-.onboarding-hero { margin-bottom: var(--sp-12); }
+.onboarding-hero { margin-bottom: var(--sp-8); }
 
 .onboarding-logo {
   font-size: var(--text-5xl);
   font-weight: var(--fw-extrabold);
   letter-spacing: -0.03em;
-  margin-bottom: var(--sp-6);
+  margin-bottom: var(--sp-5);
   display: inline-block;
 }
 
@@ -26,7 +31,7 @@
 
 .onboarding-hero h1 {
   font-size: var(--text-3xl);
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-3);
   line-height: var(--lh-tight);
 }
 
@@ -36,27 +41,48 @@
   line-height: var(--lh-normal);
 }
 
-/* 단계별 안내 */
+/* 단계 카드 — 데스크탑 3열 가로 배치 */
 .onboarding-steps {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  text-align: left;
-  margin-bottom: var(--sp-8);
+  flex-direction: row;
+  gap: var(--sp-8);
+  align-items: stretch;
+  margin-bottom: var(--sp-5);
+  width: 100%;
 }
 
 .onboarding-step {
+  flex: 1;
+  position: relative;
   display: flex;
-  gap: var(--sp-4);
+  flex-direction: column;
   align-items: flex-start;
+  text-align: left;
   padding: var(--sp-5);
   background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-border-subtle);
   border-radius: var(--radius-lg);
   transition: border-color var(--ease-fast);
 }
 
-.onboarding-step:hover { border-color: var(--c-accent); }
+.onboarding-step:hover,
+.onboarding-step:focus-within {
+  border-color: var(--c-accent);
+}
+
+/* 카드 사이 화살표 (→) */
+.onboarding-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: -21px;
+  top: 50%;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--c-text-3);
+  border-top: 2px solid var(--c-text-3);
+  transform: translateY(-50%) rotate(45deg);
+}
 
 .step-number {
   width: 32px;
@@ -70,7 +96,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-bottom: var(--sp-3);
 }
 
 .onboarding-step h3 {
@@ -83,22 +109,37 @@
   font-size: var(--text-sm);
   color: var(--c-text-2);
   margin: 0;
+  line-height: var(--lh-normal);
 }
 
-/* 개인정보 안내 */
+/* --- 구분자 코드 칩 */
+.onboarding-step code {
+  display: inline-block;
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--sp-2);
+  font-family: 'SFMono-Regular', 'Consolas', 'Liberation Mono', monospace;
+  font-size: var(--text-xs);
+  color: var(--c-accent);
+  line-height: 1.6;
+}
+
+/* 개인정보 안내 — 중립 톤 */
 .onboarding-notice {
   display: flex;
   gap: var(--sp-3);
   align-items: flex-start;
   padding: var(--sp-4);
-  background: var(--c-warning-muted);
-  border: 1px solid var(--c-warning);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-radius: var(--radius-md);
-  margin-bottom: var(--sp-10);
+  margin-bottom: var(--sp-6);
   text-align: left;
+  width: 100%;
 }
 
-.onboarding-notice svg { flex-shrink: 0; color: var(--c-warning); margin-top: 1px; }
+.onboarding-notice svg { flex-shrink: 0; color: var(--c-text-3); margin-top: 1px; }
 .onboarding-notice p   { font-size: var(--text-sm); color: var(--c-text-2); margin: 0; }
 
 /* CTA 버튼 */
@@ -109,7 +150,28 @@
   gap: var(--sp-3);
 }
 
+/* 모바일 — 세로 스택, 카드 가로(번호 왼쪽) */
+@media (max-width: 768px) {
+  .onboarding-steps {
+    flex-direction: column;
+    gap: var(--sp-3);
+  }
+
+  .onboarding-step {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--sp-4);
+  }
+
+  .onboarding-step:not(:last-child)::after { display: none; }
+
+  .step-number {
+    margin-bottom: 0;
+    margin-top: 2px;
+  }
+}
+
 @media (max-width: 480px) {
-  .onboarding-logo { font-size: var(--text-4xl); }
+  .onboarding-logo   { font-size: var(--text-4xl); }
   .onboarding-hero h1 { font-size: var(--text-2xl); }
 }

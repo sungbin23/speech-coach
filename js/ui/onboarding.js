@@ -47,10 +47,11 @@ export function renderOnboarding(container) {
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
              aria-hidden="true">
-          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="16" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
         </svg>
-        <p>음성 인식(Web Speech API)은 Chrome 브라우저에서만 지원하며, 음성 데이터가 Google 서버로 전송됩니다. 민감한 내용의 발표에는 주의해 주세요.</p>
+        <p>음성 인식은 크롬에서 동작하며, 인식을 위해 음성이 Google 서버로 전송돼요.</p>
       </div>
 
       <div class="onboarding-actions">

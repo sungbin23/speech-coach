@@ -18,18 +18,22 @@
   background: var(--c-bg);
   border-bottom: 1px solid var(--c-border-subtle);
   z-index: 1000;
-  /* 반투명 블러 효과 */
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  background-color: color-mix(in srgb, var(--c-bg) 85%, transparent);
   transition: border-color var(--ease-normal);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .app-nav {
+    background: var(--c-nav-bg-blur);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
 }
 
 .nav-inner {
   max-width: var(--content-max);
   margin: 0 auto;
   height: 100%;
-  padding: 0 var(--sp-6);
+  padding: 0 var(--container-px);
   display: flex;
   align-items: center;
   gap: var(--sp-4);
@@ -110,7 +114,7 @@
 .page {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--sp-10) var(--sp-6) var(--sp-16);
+  padding: var(--sp-10) var(--container-px) var(--sp-16);
 }
 
 .page-header {
