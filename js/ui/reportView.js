@@ -6,6 +6,9 @@
 import { sessions }                      from '../store.js';
 import { escapeHtml, formatDuration, formatSeconds } from '../utils/korean.js';
 import { SPEED_SPM_MIN, SPEED_SPM_MAX, SCORE_WEIGHTS, FILLER_INSTANT, FILLER_HABIT } from '../utils/constants.js';
+import { analyzeSession }               from '../analysis/index.js';
+
+const isDebug = new URLSearchParams(location.search).get('debug') === '1';
 
 // ── 진입점 ────────────────────────────────────────────────────────────────────
 
@@ -51,6 +54,7 @@ export function renderReport(container, params) {
     initScriptCompare();
     initTabNav();
     initThemeObserver();
+    if (isDebug) initDebugMode(session);
   });
 
   window._pageCleanup = destroyCharts;
@@ -243,6 +247,13 @@ function buildHtml({ session, a, sc, title, dateStr, durStr }) {
       PDF로 저장
     </button>
   </div>
+
+  ${isDebug ? `
+  <div class="debug-toolbar" id="debug-toolbar" style="margin:16px 0;padding:12px 16px;background:var(--c-surface-raised);border:1px solid var(--c-border);border-radius:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <span style="font-size:11px;color:var(--c-text-3);font-weight:600;letter-spacing:.05em">DEBUG</span>
+    <button class="btn btn-ghost" id="debug-reanalyze" style="font-size:12px">재분석</button>
+    <button class="btn btn-ghost" id="debug-export" style="font-size:12px">fixture로 내보내기 (JSON)</button>
+  </div>` : ''}
 
 </div>`;
 }
@@ -773,6 +784,39 @@ function initScriptCompare() {
       btn.setAttribute('aria-expanded', String(expanded));
       btn.textContent = expanded ? '닫기' : '실제 발화 보기';
     });
+  });
+}
+
+// ── 디버그 모드 ───────────────────────────────────────────────────────────────
+
+function initDebugMode(session) {
+  const reanalyzeBtn = document.getElementById('debug-reanalyze');
+  const exportBtn    = document.getElementById('debug-export');
+
+  reanalyzeBtn?.addEventListener('click', () => {
+    if (!session.rawSession) { console.warn('[debug] rawSession 없음'); return; }
+    const result = analyzeSession(
+      session.rawSession,
+      session.scriptSnapshot ?? {},
+      session.settingsSnapshot ?? {},
+    );
+    console.log('[debug] 재분석 결과:', result);
+  });
+
+  exportBtn?.addEventListener('click', () => {
+    if (!session.rawSession) { console.warn('[debug] rawSession 없음'); return; }
+    const fixture = {
+      rawSession:      session.rawSession,
+      scriptSnapshot:  session.scriptSnapshot ?? {},
+      settingsSnapshot: session.settingsSnapshot ?? {},
+    };
+    const blob = new Blob([JSON.stringify(fixture, null, 2)], { type: 'application/json' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `fixture-${session.id ?? 'session'}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   });
 }
 

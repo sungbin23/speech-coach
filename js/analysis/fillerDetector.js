@@ -93,12 +93,10 @@ export function analyzeFillers(segments, settings = {}) {
     // 기준 세그먼트: final이 있으면 final, 없으면 마지막 interim
     const refSeg = group.find(s => s.isFinal) ?? group[group.length - 1];
 
-    // 해당 슬라이드 대본 토큰 집합: 대본에 있는 단어는 군말에서 제외
-    const scriptTokens = new Set(
-      (scriptBySlide[refSeg.slideIndex] ?? '')
-        .split(/\s+/)
-        .map(t => t.replace(/[.,!?…·~\-:;"'()\[\]{}/\\]/g, '').trim())
-        .filter(Boolean)
+    // 해당 슬라이드 대본에서 군말별 등장 횟수: 발화횟수 - 대본횟수 (최소 0)
+    const scriptTokenCounts = countFillersInText(
+      fillerList,
+      scriptBySlide[refSeg.slideIndex] ?? ''
     );
 
     // 군말별 최댓값 (중복 방지)
@@ -110,8 +108,10 @@ export function analyzeFillers(segments, settings = {}) {
     }
 
     for (const [word, count] of maxCounts) {
-      if (scriptTokens.has(word)) continue; // 대본에 있는 단어는 군말로 집계 안 함
-      for (let i = 0; i < count; i++) {
+      // 대본 속 횟수를 뺀 순수 초과분만 군말로 집계
+      const scriptCount    = scriptTokenCounts.get(word) ?? 0;
+      const effectiveCount = Math.max(0, count - scriptCount);
+      for (let i = 0; i < effectiveCount; i++) {
         events.push({
           word,
           type:       instantList.includes(word) ? 'instant' : 'habit',

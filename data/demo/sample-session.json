@@ -914,30 +914,10 @@
   ],
   "noiseBaseline": 0.004,
   "slideTimings": [
-    {
-      "index": 0,
-      "startMs": 0,
-      "endMs": 38000
-    },
-    {
-      "index": 1,
-      "startMs": 38000,
-      "endMs": 80000
-    },
-    {
-      "index": 2,
-      "startMs": 80000,
-      "endMs": 132000
-    },
-    {
-      "index": 3,
-      "startMs": 132000,
-      "endMs": 172000
-    },
-    {
-      "index": 4,
-      "startMs": 172000,
-      "endMs": 185000
-    }
+    { "index": 0, "durationMs": 38000 },
+    { "index": 1, "durationMs": 42000 },
+    { "index": 2, "durationMs": 52000 },
+    { "index": 3, "durationMs": 40000 },
+    { "index": 4, "durationMs": 13000 }
   ]
 }

@@ -3,7 +3,7 @@
  * 마이크 권한 → 소음 측정 → 카운트다운 → 녹음 → 분석 → 리포트
  */
 
-import { scripts, sessions, generateId } from '../store.js';
+import { scripts, sessions, settings as appSettings, generateId } from '../store.js';
 import { analyzeSession }                from '../analysis/index.js';
 import { navigate }                      from '../router.js';
 import { escapeHtml, formatDuration, countSyllables } from '../utils/korean.js';
@@ -69,22 +69,38 @@ export async function renderRehearsal(container, params) {
   const slideTargets = script.slides?.map(s => s.targetSeconds ?? 60) ?? slides.map(() => 60);
 
   // ── 상태 ───────────────────────────────────────────────────────────────────
-  let curSlide      = 0;
-  let sessionStartMs = 0;    // Date.now() when recording starts
-  let slideStartMs  = 0;    // Date.now() when current slide started
-  let segments      = [];
-  let slideTimings  = [];
-  let isPaused      = false;
-  let done          = false;
-  let isSilent      = false;
-  let silenceStartWall = 0; // Date.now() when silence began
-  let currentRms    = 0;
-  let lastFbWall    = 0;
-  let noSpeechCount = 0;
-  let debugLog      = [];
+  let curSlide       = 0;
+  let sessionStartMs = 0;    // Date.now() when recording starts (wall clock)
+  let slideStartMs   = 0;    // Date.now() when current slide's current visit started
+  let isPaused       = false;
+  let done           = false;
+  let isSilent       = false;
+  let silenceStartWall = 0;  // Date.now() when silence began
+  let currentRms     = 0;
+  let lastFbWall     = 0;
+  let noSpeechCount  = 0;
+  let debugLog       = [];
+
+  // ── 활성 시계 (일시정지 제외) [치명3] ───────────────────────────────────────
+  let totalPauseMs   = 0;    // 누적 일시정지 시간 (ms)
+  let pauseStartWall = 0;    // 가장 최근 일시정지 시작 시각 (wall clock)
+
+  function getActiveMs() {
+    if (!sessionStartMs) return 0;
+    const wallElapsed   = Date.now() - sessionStartMs;
+    const currentPause  = (isPaused && pauseStartWall) ? Date.now() - pauseStartWall : 0;
+    return wallElapsed - totalPauseMs - currentPause;
+  }
+
+  // ── 슬라이드 방문 기록 [치명4] ─────────────────────────────────────────────
+  // visitsBySlide[i] = [{startMs, endMs}] (활성 시계 기준)
+  let visitsBySlide  = [];   // 초기화는 녹음 시작 시
 
   const recognizer  = new SpeechRecognizer();
   const analyzer    = new AudioAnalyzer();
+
+  // ── 세그먼트 버퍼 ─────────────────────────────────────────────────────────
+  let segments = [];
 
   // ── HTML 렌더 ─────────────────────────────────────────────────────────────
   container.innerHTML = `
@@ -240,19 +256,26 @@ export async function renderRehearsal(container, params) {
     document.body.classList.remove('rehearsal-mode');
   };
 
-  // ── 슬라이드 이동 ─────────────────────────────────────────────────────────
+  // ── 슬라이드 이동 [치명4] ─────────────────────────────────────────────────
   function goToSlide(idx) {
     const clamped = Math.max(0, Math.min(slides.length - 1, idx));
     if (clamped === curSlide) return;
 
-    const wallNow = Date.now();
-    const elapsed = wallNow - sessionStartMs;
+    const activeNow = getActiveMs();
 
-    if (slideTimings[curSlide]) slideTimings[curSlide].endMs = elapsed;
+    // 현재 슬라이드 방문 종료
+    const curVisits = visitsBySlide[curSlide];
+    if (curVisits?.length > 0) {
+      const lastVisit = curVisits[curVisits.length - 1];
+      if (lastVisit && lastVisit.endMs === undefined) lastVisit.endMs = activeNow;
+    }
 
     curSlide     = clamped;
-    slideStartMs = wallNow;
-    slideTimings[curSlide] = { index: curSlide, startMs: elapsed };
+    slideStartMs = Date.now();
+
+    // 새 슬라이드 방문 시작 (재방문이면 배열에 추가)
+    if (!visitsBySlide[curSlide]) visitsBySlide[curSlide] = [];
+    visitsBySlide[curSlide].push({ startMs: activeNow });
 
     const se = document.getElementById('r-script');
     if (se) se.textContent = slides[curSlide] ?? '';
@@ -268,13 +291,14 @@ export async function renderRehearsal(container, params) {
     if (ci) ci.textContent = '';
   }
 
-  // ── 일시정지 토글 ────────────────────────────────────────────────────────
+  // ── 일시정지 토글 [치명3] ────────────────────────────────────────────────
   function togglePause() {
     if (!sessionStartMs || done) return;
     isPaused = !isPaused;
     const btn = document.getElementById('r-btn-pause');
 
     if (isPaused) {
+      pauseStartWall = Date.now();
       recognizer.pause();
       analyzer.pause();
       btn?.setAttribute('aria-pressed', 'true');
@@ -284,6 +308,10 @@ export async function renderRehearsal(container, params) {
         <button class="btn btn-primary" id="r-overlay-resume">재개</button>`);
       document.getElementById('r-overlay-resume')?.addEventListener('click', togglePause);
     } else {
+      if (pauseStartWall) {
+        totalPauseMs  += Date.now() - pauseStartWall;
+        pauseStartWall = 0;
+      }
       recognizer.resume();
       analyzer.resume();
       btn?.setAttribute('aria-pressed', 'false');
@@ -291,19 +319,26 @@ export async function renderRehearsal(container, params) {
     }
   }
 
-  // ── 세션 종료 ──────────────────────────────────────────────────────────────
+  // ── 세션 종료 [치명2 await, 치명3,4,5, 정확도9] ───────────────────────────
   async function finishSession() {
     if (done) return;
     done = true;
     window.removeEventListener('beforeunload', onBeforeUnload);
-    recognizer.stop();
+
+    // [치명2] stop()이 Promise를 반환하므로 마지막 발화까지 기다림
+    await recognizer.stop();
     analyzer.stop();
 
-    const durationMs = Date.now() - sessionStartMs;
+    const activeNow = getActiveMs();
 
-    if (slideTimings[curSlide]) {
-      slideTimings[curSlide].endMs = durationMs;
+    // 현재 슬라이드 방문 종료
+    const curVisits = visitsBySlide[curSlide];
+    if (curVisits?.length > 0) {
+      const lastVisit = curVisits[curVisits.length - 1];
+      if (lastVisit && lastVisit.endMs === undefined) lastVisit.endMs = activeNow;
     }
+
+    const durationMs = activeNow; // [치명3] 활성 시간만 사용
 
     const hasSpoken = segments.some(s => s.isFinal && s.text.length > 0);
     if (durationMs < MIN_DURATION || !hasSpoken) {
@@ -316,10 +351,12 @@ export async function renderRehearsal(container, params) {
       <div class="overlay-title">분석 중…</div>
       <div class="spinner"></div>`);
 
+    // [치명4] visitsBySlide → {index, durationMs} (방문 시간 합산)
     const rawSlideTimings = Array.from({ length: slides.length }, (_, i) => ({
-      index:   i,
-      startMs: slideTimings[i]?.startMs ?? 0,
-      endMs:   slideTimings[i]?.endMs   ?? 0,
+      index:      i,
+      durationMs: (visitsBySlide[i] ?? []).reduce(
+        (sum, v) => sum + ((v.endMs ?? activeNow) - v.startMs), 0
+      ),
     }));
 
     const rawSession = {
@@ -337,7 +374,22 @@ export async function renderRehearsal(container, params) {
       totalTargetSeconds: slideTargets.reduce((a, b) => a + b, 0),
     };
 
-    const analysis   = analyzeSession(rawSession, scriptSnapshot);
+    // [치명5] 사용자 설정 읽기 및 analyzeSession에 전달
+    const userSettings  = appSettings.get();
+    const settingsSnapshot = {
+      speed:   userSettings.speed,
+      pause:   userSettings.pause,
+      fillers: userSettings.fillers,
+    };
+    const analysisSettings = {
+      minSpm:          settingsSnapshot.speed.minSpm,
+      maxSpm:          settingsSnapshot.speed.maxSpm,
+      pauseThresholdMs: settingsSnapshot.pause.thresholdMs,
+      fillerInstant:   [...settingsSnapshot.fillers.instant, ...(settingsSnapshot.fillers.custom ?? [])],
+      fillerHabit:     settingsSnapshot.fillers.habit,
+    };
+
+    const analysis   = analyzeSession(rawSession, scriptSnapshot, analysisSettings);
     const transcript = segments
       .filter(s => s.isFinal)
       .map(s => ({
@@ -346,6 +398,15 @@ export async function renderRehearsal(container, params) {
         endMs:      s.endMs ?? s.startMs + 2000,
         text:       s.text,
       }));
+
+    // [정확도9] rawSession(volumeFrames 소수 3자리 반올림) + settingsSnapshot 함께 저장
+    const rawSessionForStorage = {
+      ...rawSession,
+      volumeFrames: rawSession.volumeFrames.map(f => ({
+        t:   f.t,
+        rms: parseFloat(f.rms.toFixed(3)),
+      })),
+    };
 
     const now       = Date.now();
     const sessionId = generateId('ses');
@@ -359,6 +420,8 @@ export async function renderRehearsal(container, params) {
       durationMs,
       analysis,
       transcript,
+      rawSession:     rawSessionForStorage,
+      settingsSnapshot,
     });
 
     navigate(`/report/${sessionId}`);
@@ -394,14 +457,13 @@ export async function renderRehearsal(container, params) {
   // ── rAF tick ──────────────────────────────────────────────────────────────
   function tick() {
     if (done) return;
-    const wallNow = Date.now();
+    const wallNow  = Date.now();
+    const activeMs = getActiveMs();
 
     if (sessionStartMs) {
-      const elapsed = wallNow - sessionStartMs;
-
-      // 타이머
+      // 타이머 (활성 시간 표시) [치명3]
       const te = document.getElementById('r-timer');
-      if (te) te.textContent = formatDuration(elapsed);
+      if (te) te.textContent = formatDuration(activeMs);
 
       // 슬라이드 목표 시간 바
       const slideElapsedMs = wallNow - slideStartMs;
@@ -428,7 +490,7 @@ export async function renderRehearsal(container, params) {
       // 실시간 피드백 (2초마다, 녹음 중일 때만)
       if (!isPaused && wallNow - lastFbWall >= FB_INTERVAL) {
         lastFbWall = wallNow;
-        updateFeedback(elapsed);
+        updateFeedback(activeMs);
       }
     }
 
@@ -490,7 +552,7 @@ export async function renderRehearsal(container, params) {
       `재시작: ${recognizer.restartCount}회`,
       `RMS: ${currentRms.toFixed(4)} / 기준: ${analyzer.getBaseline().toFixed(4)}`,
       `세그먼트: ${segments.length}개 (final: ${segments.filter(s => s.isFinal).length})`,
-      `경과: ${sessionStartMs ? ((Date.now()-sessionStartMs)/1000).toFixed(1) + 's' : '-'}`,
+      `경과(활성): ${sessionStartMs ? (getActiveMs()/1000).toFixed(1) + 's' : '-'}`,
       ...debugLog.slice(-4),
     ].join('<br>');
   }
@@ -595,7 +657,10 @@ export async function renderRehearsal(container, params) {
 
     sessionStartMs = Date.now();
     slideStartMs   = sessionStartMs;
-    slideTimings   = [{ index: 0, startMs: 0 }];
+
+    // 슬라이드 방문 초기화: 슬라이드 0 첫 방문 시작
+    visitsBySlide = Array.from({ length: slides.length }, () => []);
+    visitsBySlide[0].push({ startMs: 0 });
 
     const dot = document.getElementById('r-rec-dot');
     if (dot) dot.hidden = false;

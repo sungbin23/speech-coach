@@ -33,12 +33,13 @@ export function calcSyllablesPerMinute(text, totalMs, pauses = []) {
  */
 export function calcSlideSpeed(finalSegments, slideTimings, pauses = []) {
   return slideTimings.map(st => {
-    const segs = finalSegments.filter(s => s.slideIndex === st.index);
-    const text = segs.map(s => s.text).join(' ');
-    const durationMs = st.endMs - st.startMs;
-    const slidePauses = pauses.filter(
-      p => p.startMs >= st.startMs && p.endMs <= st.endMs
-    );
+    const segs       = finalSegments.filter(s => s.slideIndex === st.index);
+    const text       = segs.map(s => s.text).join(' ');
+    const durationMs = st.durationMs ?? (st.endMs - st.startMs);
+    // 절대 시각이 있는 구형 형식만 멈춤 필터링 가능
+    const slidePauses = st.startMs !== undefined
+      ? pauses.filter(p => p.startMs >= st.startMs && p.endMs <= st.endMs)
+      : [];
     return {
       index:     st.index,
       spm:       calcSyllablesPerMinute(text, durationMs, slidePauses),
@@ -50,15 +51,15 @@ export function calcSlideSpeed(finalSegments, slideTimings, pauses = []) {
 /**
  * 속도 점수 계산 (최대 SCORE_WEIGHTS.speed점)
  * @param {number} spm - 분당 음절 수
+ * @param {{ minSpm?: number, maxSpm?: number }} [settings] - 사용자 설정으로 범위 override
  * @returns {number} 점수
  */
-export function calcSpeedScore(spm) {
-  const max = SCORE_WEIGHTS.speed;
-  if (spm >= SPEED_SPM_MIN && spm <= SPEED_SPM_MAX) return max;
-  const dist = Math.min(
-    Math.abs(spm - SPEED_SPM_MIN),
-    Math.abs(spm - SPEED_SPM_MAX)
-  );
+export function calcSpeedScore(spm, settings = {}) {
+  const min = settings.minSpm ?? SPEED_SPM_MIN;
+  const max = settings.maxSpm ?? SPEED_SPM_MAX;
+  const scoreMax = SCORE_WEIGHTS.speed;
+  if (spm >= min && spm <= max) return scoreMax;
+  const dist = Math.min(Math.abs(spm - min), Math.abs(spm - max));
   // 5 SPM당 1점 감점: SPM 100(적정 하한에서 150 이탈)에서 0점
-  return Math.max(0, max - Math.round(dist / 5));
+  return Math.max(0, scoreMax - Math.round(dist / 5));
 }

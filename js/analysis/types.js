@@ -25,9 +25,10 @@
 /**
  * 슬라이드 타이밍 기록
  * @typedef {Object} SlideTiming
- * @property {number} index   - 슬라이드 인덱스
- * @property {number} startMs - 슬라이드 시작 시각 (ms, 세션 기준)
- * @property {number} endMs   - 슬라이드 종료 시각 (ms, 세션 기준)
+ * @property {number}  index      - 슬라이드 인덱스
+ * @property {number}  [durationMs] - 활성 발표 시간 합산 (ms) — 신규 형식
+ * @property {number}  [startMs]  - 슬라이드 시작 시각 (ms) — 구형 형식
+ * @property {number}  [endMs]    - 슬라이드 종료 시각 (ms) — 구형 형식
  */
 
 /**

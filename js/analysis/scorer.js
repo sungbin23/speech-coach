@@ -41,6 +41,7 @@ export function calcTimingScore(slideTimings) {
  * @param {number}  params.totalMs       - 총 세션 시간 (ms)
  * @param {number}  params.matchRate     - 대본 충실도 (0.0 ~ 1.0)
  * @param {Array}   params.slideTimings  - [{durationMs, targetSeconds}]
+ * @param {Object}  [params.settings]    - 사용자 설정 (속도 범위 등)
  * @returns {{ total: number, speed: number, filler: number, pause: number, scriptMatch: number, timing: number }}
  */
 export function calcTotalScore({
@@ -51,8 +52,9 @@ export function calcTotalScore({
   totalMs,
   matchRate,
   slideTimings,
+  settings = {},
 }) {
-  const speed       = calcSpeedScore(spm);
+  const speed       = calcSpeedScore(spm, settings);
   const filler      = calcFillerScore(fillerCount, speakMinutes);
   const pause       = calcPauseScore(pauses, totalMs);
   const scriptMatch = calcScriptMatchScore(matchRate);

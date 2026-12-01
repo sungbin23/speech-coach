@@ -1,7 +1,7 @@
 /**
  * scriptMatcher.js — 대본 비교
  * 슬라이드 대본을 문장 단위로 나눠 발화 텍스트와 유사도를 계산합니다.
- * 슬라이딩 윈도우(±30%)를 사용해 단어 순서 변경·생략·추가를 허용합니다.
+ * 1:1 순차 정렬로 사용된 발화 단어를 소비하며, 남은 발화 = 즉흥 발언.
  * 판정: 일치(≥0.8) / 바꿔말함(0.5~0.8) / 누락(<0.5) / 즉흥 발언
  */
 
@@ -14,20 +14,15 @@ import {
 } from '../utils/constants.js';
 
 /**
- * 하나의 대본 문장에 대해 발화 텍스트에서 가장 유사한 구간의 유사도 반환
+ * 하나의 대본 문장에 대해 발화 단어 배열에서 가장 유사한 구간의 위치·유사도 반환
  * 슬라이딩 윈도우 (단어 단위, 스텝 최적화)
  *
  * @param {string}   scriptSent  - 대본 문장
  * @param {string[]} spokenWords - 발화 텍스트를 공백으로 분리한 배열
- * @returns {number} 최고 유사도 (0.0 ~ 1.0)
- */
-/**
- * @returns {{ sim: number, span: string }}
- *   sim  — 최고 유사도 (0.0 ~ 1.0)
- *   span — 최고 유사도를 낸 발화 구간 텍스트 (paraphrase 표시에 사용)
+ * @returns {{ sim: number, span: string, startPos: number, endPos: number }}
  */
 function slidingWindowSimilarity(scriptSent, spokenWords) {
-  if (!spokenWords.length) return { sim: 0, span: '' };
+  if (!spokenWords.length) return { sim: 0, span: '', startPos: 0, endPos: 0 };
 
   const sentWords   = scriptSent.split(/\s+/).filter(Boolean);
   const targetCount = sentWords.length;
@@ -45,13 +40,15 @@ function slidingWindowSimilarity(scriptSent, spokenWords) {
   if (spokenWords.length < minCount) {
     // 발화가 짧을 때: 전체 발화 텍스트와 직접 비교
     const full = spokenWords.join(' ').slice(0, LEVENSHTEIN_MAX_CHARS);
-    return { sim: hybridSim(scriptSent.slice(0, LEVENSHTEIN_MAX_CHARS), full), span: full };
+    return { sim: hybridSim(scriptSent.slice(0, LEVENSHTEIN_MAX_CHARS), full), span: full, startPos: 0, endPos: spokenWords.length };
   }
 
   // 슬라이딩 스텝: 짧은 문장은 촘촘히, 긴 문장은 성기게
   const step = Math.max(1, Math.floor(minCount / 3));
-  let bestSim  = 0;
-  let bestSpan = '';
+  let bestSim    = 0;
+  let bestSpan   = '';
+  let bestStart  = 0;
+  let bestEndPos = spokenWords.length;
 
   const truncSent = scriptSent.slice(0, LEVENSHTEIN_MAX_CHARS);
 
@@ -63,59 +60,76 @@ function slidingWindowSimilarity(scriptSent, spokenWords) {
     for (const count of tryCounts) {
       const window = spokenWords.slice(start, start + count).join(' ').slice(0, LEVENSHTEIN_MAX_CHARS);
       const sim = hybridSim(truncSent, window);
-      if (sim > bestSim) { bestSim = sim; bestSpan = window; }
-      if (bestSim >= MATCH_RATE_MATCH) return { sim: bestSim, span: bestSpan }; // 조기 종료
+      if (sim > bestSim) {
+        bestSim    = sim;
+        bestSpan   = window;
+        bestStart  = start;
+        bestEndPos = start + count;
+      }
+      if (bestSim >= MATCH_RATE_MATCH) return { sim: bestSim, span: bestSpan, startPos: bestStart, endPos: bestEndPos }; // 조기 종료
     }
     if (bestSim >= MATCH_RATE_MATCH) break;
   }
 
-  return { sim: bestSim, span: bestSpan };
+  return { sim: bestSim, span: bestSpan, startPos: bestStart, endPos: bestEndPos };
 }
 
 /**
- * 슬라이드 텍스트와 발화 텍스트를 비교해 문장별 결과 반환
+ * 슬라이드 텍스트와 발화 텍스트를 비교해 문장별 결과 반환 (1:1 순차 정렬)
  *
  * @param {string} scriptText  - 대본 원문 (슬라이드 1개 분량)
  * @param {string} spokenText  - 인식된 텍스트
- * @returns {{ sentences: Array, matchRate: number, improvised: boolean }}
+ * @returns {{ sentences: Array, matchRate: number, improvised: boolean, improvisedWords: string[] }}
  */
 export function compareSlide(scriptText, spokenText) {
   const scriptSents = splitIntoSentences(scriptText || '');
   if (!scriptSents.length) {
-    return { sentences: [], matchRate: 0, improvised: false };
+    return { sentences: [], matchRate: 0, improvised: false, improvisedWords: [] };
   }
 
-  const spokenWords = (spokenText || '').trim().split(/\s+/).filter(Boolean);
+  const allSpokenWords = (spokenText || '').trim().split(/\s+/).filter(Boolean);
+
+  // 1:1 순차 정렬: 각 대본 문장은 이전 매칭 끝 위치 이후에서만 탐색.
+  // 매칭 창 이전 단어들(= 매칭 안 된 발화)을 별도로 수집한다.
+  let position     = 0;
+  const skippedWords = []; // 매칭 창 앞에 있던 미소비 발화 단어들
 
   const sentences = scriptSents.map(sent => {
     if (!sent.trim()) return { script: sent, status: 'omit', sim: 0, matchedSpan: '' };
 
-    const { sim, span } = slidingWindowSimilarity(sent, spokenWords);
+    const remainingWords = allSpokenWords.slice(position);
+    const { sim, span, startPos, endPos } = slidingWindowSimilarity(sent, remainingWords);
 
     let status;
     if (sim >= MATCH_RATE_MATCH)        status = 'match';
     else if (sim >= MATCH_RATE_PARTIAL) status = 'paraphrase';
     else                                status = 'omit';
 
+    if (status !== 'omit' && endPos > 0) {
+      // 매칭 창 앞의 단어들은 사용되지 않은 발화
+      skippedWords.push(...remainingWords.slice(0, startPos));
+      position += endPos;
+    }
+
     return { script: sent, status, sim, matchedSpan: span };
   });
 
+  // 모든 문장 처리 후 남은 단어 + 창 앞 미소비 단어 = 즉흥 발언 후보
+  const improvisedWords = [...skippedWords, ...allSpokenWords.slice(position)];
+
   // 일치=1.0, 바꿔말함=0.6, 누락=0으로 가중 평균
   const matchScore = sentences.reduce((sum, r) => {
-    if (r.status === 'match')     return sum + 1;
+    if (r.status === 'match')      return sum + 1;
     if (r.status === 'paraphrase') return sum + 0.6;
     return sum;
   }, 0);
   const matchRate = sentences.length > 0 ? matchScore / sentences.length : 0;
 
-  // 즉흥 발언 감지: 발화 음절이 매칭된 대본 음절의 1.3배를 초과하면 improvised 존재
-  const matchedSyls = sentences
-    .filter(r => r.status === 'match' || r.status === 'paraphrase')
-    .reduce((sum, r) => sum + countSyllables(r.script), 0);
-  const spokenSyls = countSyllables(spokenText || '');
-  const improvised = spokenSyls > matchedSyls * 1.3 + 10;
+  // 즉흥 발언 감지: 미소비 발화 음절이 10음절을 초과하면 즉흥 발언 존재
+  const improvisedSyls = countSyllables(improvisedWords.join(' '));
+  const improvised     = improvisedSyls > 10;
 
-  return { sentences, matchRate, improvised };
+  return { sentences, matchRate, improvised, improvisedWords };
 }
 
 /**

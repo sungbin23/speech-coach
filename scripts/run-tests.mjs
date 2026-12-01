@@ -9,6 +9,7 @@ import { detectPausesFromVolume, calcPauseScore } from '../js/analysis/pauseDete
 import { compareSlide, calcScriptMatchScore } from '../js/analysis/scriptMatcher.js';
 import { calcTotalScore, calcTimingScore } from '../js/analysis/scorer.js';
 import { analyzeSession } from '../js/analysis/index.js';
+import { SpeechRecognizer } from '../js/speech/recognizer.js';
 import { readFileSync } from 'fs';
 
 let pass = 0, fail = 0;
@@ -259,6 +260,87 @@ testTrue(`실측 2차 수정: SPM 보정 범위 100-500 (실제 ${fixedResult.sp
 // 군말 total === 칩합계 (군말 칩 전체 표시 후 항상 일치)
 testTrue('실측 2차 수정: 군말 total === instants+habits 합',
   fixedResult.fillers.total === sumObj(fixedResult.fillers.instants) + sumObj(fixedResult.fillers.habits));
+
+// ── [치명1] 팬텀 interim 정리 ─────────────────────────────────────────────────
+// 시나리오: r1이 t=2s에 잠깐 나타났다가 t=3s에 사라진 뒤, t=25s에 슬라이드1에서 재등장
+// 기대: gid=1의 slideIndex=1 (버그 시: 0)
+{
+  let _onResult = null, _onEnd = null;
+  if (typeof globalThis.window === 'undefined') globalThis.window = {};
+  globalThis.window.webkitSpeechRecognition = class {
+    constructor() { this.lang=''; this.continuous=false; this.interimResults=false; this.maxAlternatives=1; }
+    set onresult(fn) { _onResult = fn; }
+    set onerror(fn) {}
+    set onend(fn) { _onEnd = fn; }
+    start() {}
+    stop() { _onEnd?.(); }
+  };
+
+  const recT1 = new SpeechRecognizer();
+  const segsT1 = [];
+  recT1.onSegment = s => segsT1.push(s);
+  let slideT1 = 0;
+  recT1.start(() => slideT1);
+
+  function fireT1(resultIndex, fullEntries) {
+    const results = { length: fullEntries.length };
+    for (let i = 0; i < fullEntries.length; i++)
+      results[i] = Object.assign([{ transcript: fullEntries[i].text }], { isFinal: fullEntries[i].final ?? false });
+    _onResult?.({ resultIndex, results });
+  }
+
+  fireT1(0, [{text:'오늘', final:false}]);                          // r0 interim (slide=0)
+  fireT1(1, [{text:'오늘', final:false},{text:'내일', final:false}]); // phantom r1 나타남 (slide=0)
+  fireT1(0, [{text:'오늘 발표', final:false}]);                     // r1 사라짐 (length=1)
+  slideT1 = 1;
+  fireT1(0, [{text:'오늘 발표입니다', final:true}]);                 // r0 final (slide=1)
+  fireT1(1, [{text:'오늘 발표입니다', final:true},{text:'다음', final:false}]); // 진짜 r1 (slide=1)
+  fireT1(1, [{text:'오늘 발표입니다', final:true},{text:'다음 슬라이드입니다', final:true}]);
+
+  const seg1 = segsT1.find(s => s.resultIndex === 1);
+  testTrue('[치명1] 팬텀 삭제 후 slideIndex=1 (not 0)', seg1?.slideIndex === 1);
+}
+
+// ── [치명2] stop() Promise 반환 ───────────────────────────────────────────────
+{
+  if (typeof globalThis.window === 'undefined') globalThis.window = {};
+  globalThis.window.webkitSpeechRecognition = globalThis.window.webkitSpeechRecognition ?? class {
+    set onresult(fn) {} set onerror(fn) {} set onend(fn) {}
+    start() {} stop() {}
+  };
+  const recT2 = new SpeechRecognizer();
+  const r2 = recT2.stop();
+  testTrue('[치명2] stop() Promise 반환 (녹음 미시작 시)', r2 instanceof Promise);
+}
+
+// ── [치명5] 설정이 analyzeSession에 반영됨 ───────────────────────────────────
+{
+  const strictResult = analyzeSession(sampleSession,
+    { content: sampleScript.content, slides: sampleScript.slides },
+    { minSpm: 400, maxSpm: 500 }
+  );
+  testTrue('[치명5] 속도 설정 반영: minSpm=400 → speed < 20', strictResult.scores.speed < 20);
+}
+
+// ── [정확도6] 대본 단어 차감 (max(0, 발화횟수 - 대본횟수)) ───────────────────
+{
+  const script6 = { 0: '이제 발표를 시작합니다' }; // '이제'가 대본에 1회
+  const filler6 = analyzeFillers([
+    { resultIndex: 0, isFinal: true, text: '이제 이제 이제 이제 발표합니다', interimTexts: [], slideIndex: 0 },
+  ], { scriptBySlide: script6 });
+  testTrue('[정확도6] 이제 4회 - 대본 1회 = 3회', (filler6.habits['이제'] ?? 0) === 3);
+}
+
+// ── [정확도8] 1:1 순차 정렬: 소비된 단어 재사용 금지 ─────────────────────────
+{
+  // 발화 1문장, 대본 2문장 → 첫 문장이 발화 모두 소비 → 두 번째 문장은 omit
+  const rSeq = compareSlide(
+    'AI를 활용하면 학습이 효율적입니다.\nAI 활용으로 학습 효율을 높일 수 있습니다.',
+    'AI를 활용하면 학습이 효율적입니다'
+  );
+  testTrue('[정확도8] 단어 소비: 2번째 문장 발화 소진 → omit', rSeq.sentences[1]?.status === 'omit');
+  testTrue('[정확도8] improvisedWords 반환', Array.isArray(rSeq.improvisedWords));
+}
 
 // ── 결과 출력 ────────────────────────────────────────────────────────────────
 console.log('');
