@@ -1,0 +1,132 @@
+/**
+ * settings.css — 설정 화면 전용 스타일
+ */
+
+.settings-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.settings-section {
+  padding: var(--sp-6);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+}
+
+.settings-section-title {
+  font-size: var(--text-md);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-1);
+  margin-bottom: var(--sp-5);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--c-border-subtle);
+}
+
+/* ── 테마 선택기 ── */
+.theme-options {
+  display: flex;
+  gap: var(--sp-3);
+}
+
+.theme-option {
+  flex: 1;
+  padding: var(--sp-4);
+  border: 2px solid var(--c-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color var(--ease-fast), background var(--ease-fast);
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+}
+
+.theme-option:hover { border-color: var(--c-accent); }
+
+.theme-option.selected {
+  border-color: var(--c-accent);
+  background: var(--c-accent-muted);
+  color: var(--c-accent);
+  font-weight: var(--fw-medium);
+}
+
+.theme-option-icon {
+  font-size: 24px;
+  margin-bottom: var(--sp-2);
+}
+
+/* ── 군말 태그 ── */
+.filler-group {
+  margin-bottom: var(--sp-5);
+}
+
+.filler-group-title {
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  color: var(--c-text-2);
+  margin-bottom: var(--sp-3);
+}
+
+.filler-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.filler-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 4px 10px;
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  color: var(--c-text-1);
+  cursor: pointer;
+  transition: background var(--ease-fast), border-color var(--ease-fast);
+}
+
+.filler-tag:hover { border-color: var(--c-danger); background: var(--c-danger-muted); }
+
+.filler-tag-remove {
+  color: var(--c-text-3);
+  font-size: 14px;
+  line-height: 1;
+  margin-left: 2px;
+}
+
+/* ── 슬라이더 ── */
+.range-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.range-value {
+  font-size: var(--text-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--c-accent);
+  min-width: 60px;
+  text-align: right;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--c-accent);
+  cursor: pointer;
+}
+
+/* ── 위험 영역 ── */
+.settings-danger-zone {
+  border-color: var(--c-danger-muted);
+}
+
+.settings-section-title.danger { color: var(--c-danger); }
+
+@media (max-width: 480px) {
+  .theme-options { flex-direction: column; }
+}

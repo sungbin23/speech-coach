@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>말:하기 — 분석 엔진 테스트</title>
+  <style>
+    body { font-family: 'Pretendard Variable', Pretendard, sans-serif; padding: 32px; background: #0F1117; color: #F0F2F8; }
+    h1   { font-size: 24px; margin-bottom: 24px; }
+    h2   { font-size: 18px; margin: 24px 0 12px; color: #6C8EFF; }
+    table{ border-collapse: collapse; width: 100%; margin-bottom: 16px; }
+    th,td{ border: 1px solid #2A2D3A; padding: 8px 12px; text-align: left; font-size: 14px; }
+    th   { background: #1A1D27; font-weight: 600; }
+    .pass{ color: #4ADE80; font-weight: 600; }
+    .fail{ color: #F87171; font-weight: 600; }
+    .summary { padding: 16px; background: #1A1D27; border-radius: 10px; margin-bottom: 24px; }
+    code { background: #22263A; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>말:하기 — 분석 엔진 테스트</h1>
+  <div class="summary">
+    <strong>상태:</strong> <span id="summary">테스트 실행 중...</span>
+  </div>
+
+  <h2>한글 유틸리티 (korean.js)</h2>
+  <div id="test-korean"></div>
+
+  <h2>군말 감지 (fillerDetector.js)</h2>
+  <div id="test-filler"></div>
+
+  <h2>말하기 속도 (speedAnalyzer.js)</h2>
+  <div id="test-speed"></div>
+
+  <h2>대본 비교 (scriptMatcher.js)</h2>
+  <div id="test-script"></div>
+
+  <script type="module">
+    import { countSyllables, normalizeText, similarity, splitIntoSentences } from '../js/utils/korean.js';
+    import { detectFillers, calcFillerScore }         from '../js/analysis/fillerDetector.js';
+    import { calcSyllablesPerMinute, calcSpeedScore } from '../js/analysis/speedAnalyzer.js';
+    import { compareSlide }                           from '../js/analysis/scriptMatcher.js';
+
+    let total = 0, passed = 0;
+
+    function runTests(containerId, cases) {
+      const el = document.getElementById(containerId);
+      let html = '<table><tr><th>테스트</th><th>기댓값</th><th>실제값</th><th>결과</th></tr>';
+      for (const { name, expected, actual } of cases) {
+        total++;
+        const ok = JSON.stringify(expected) === JSON.stringify(actual);
+        if (ok) passed++;
+        html += `<tr>
+          <td>${name}</td>
+          <td><code>${JSON.stringify(expected)}</code></td>
+          <td><code>${JSON.stringify(actual)}</code></td>
+          <td class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}</td>
+        </tr>`;
+      }
+      html += '</table>';
+      el.innerHTML = html;
+    }
+
+    // ── korean.js 테스트 ──
+    runTests('test-korean', [
+      { name: '음절 수: 안녕하세요',              expected: 5,  actual: countSyllables('안녕하세요') },
+      { name: '음절 수: 빈 문자열',               expected: 0,  actual: countSyllables('') },
+      { name: '정규화: 공백·문장부호 제거',        expected: '안녕하세요', actual: normalizeText('안녕하세요.') },
+      { name: '유사도: 동일 문자열 → 1.0',         expected: 1,  actual: similarity('테스트', '테스트') },
+      { name: '유사도: 완전 다른 문자열 < 0.5',    expected: true, actual: similarity('가나다', '라마바') < 0.5 },
+    ]);
+
+    // ── fillerDetector.js 테스트 (TODO: 3단계에서 채울 것) ──
+    // 오탐 케이스 포함:
+    // "그 사람은" → "그"는 군말 아님
+    // "저는" → "저"는 군말 아님
+    // "이제 시작하겠습니다" → "이제"는 군말 O
+    // "어떻게" → "어"는 군말 아님
+    // "음악" → "음"은 군말 아님
+    runTests('test-filler', [
+      { name: '(TODO) 오탐 테스트는 3단계에서 추가', expected: 'pending', actual: 'pending' },
+    ]);
+
+    // ── speedAnalyzer.js 테스트 ──
+    runTests('test-speed', [
+      { name: 'SPM 300 → 최고 점수 (20점)',  expected: 20, actual: calcSpeedScore(300) },
+      { name: 'SPM 400 → 감점',              expected: true, actual: calcSpeedScore(400) < 20 },
+      { name: 'SPM 100 → 0점',               expected: 0,  actual: calcSpeedScore(100) },
+    ]);
+
+    // ── scriptMatcher.js 테스트 (TODO: 3단계) ──
+    runTests('test-script', [
+      { name: '(TODO) 대본 비교는 3단계에서 추가', expected: 'pending', actual: 'pending' },
+    ]);
+
+    document.getElementById('summary').textContent =
+      `${passed} / ${total} 통과 ${passed === total ? '✅' : '❌'}`;
+  </script>
+</body>
+</html>

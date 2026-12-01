@@ -1,0 +1,65 @@
+{
+  "id": "demo_session_001",
+  "scriptId": "demo_script_001",
+  "scriptTitle": "인공지능의 미래 (데모)",
+  "scriptSnapshot": {
+    "title": "인공지능의 미래 (데모)",
+    "content": "안녕하세요, 오늘은 인공지능의 미래에 대해 발표하겠습니다.\n인공지능은 우리 삶을 크게 변화시키고 있습니다.\n---\n첫 번째 주제는 의료 분야입니다.\nAI 진단 시스템은 질병을 조기에 발견하는 데 큰 도움이 됩니다.\n정확하고 빠른 진단으로 더 많은 생명을 구할 수 있어요.\n---\n두 번째 주제는 교육 분야입니다.\n개인화된 학습 경험이 가능해졌습니다.\n각 학생의 학습 속도와 스타일에 맞춘 교육이 가능합니다.\n---\n마지막으로 주의해야 할 점도 있습니다.\n데이터 편향성과 개인정보 보호 문제를 반드시 고려해야 합니다.\n기술 발전과 함께 윤리적 고민도 필요합니다.\n이상으로 발표를 마치겠습니다. 감사합니다.",
+    "slides": [
+      { "index": 0, "targetSeconds": 30 },
+      { "index": 1, "targetSeconds": 60 },
+      { "index": 2, "targetSeconds": 60 },
+      { "index": 3, "targetSeconds": 30 }
+    ],
+    "totalTargetSeconds": 180
+  },
+  "startedAt": 1748900001000,
+  "endedAt": 1748900196000,
+  "totalDuration": 195,
+  "transcript": [
+    { "text": "안녕하세요 오늘은 인공지능의 미래에 대해 발표하겠습니다 어 인공지능은 우리 삶을 크게 변화시키고 있습니다", "timestamp": 1500, "isFinal": true, "slideIndex": 0 },
+    { "text": "첫 번째 주제는 약간 의료 분야입니다 AI 진단 시스템은 음 질병을 조기에 발견하는 데 큰 도움이 됩니다", "timestamp": 35000, "isFinal": true, "slideIndex": 1 },
+    { "text": "두 번째 주제는 교육 분야입니다 그니까 개인화된 학습 경험이 가능해졌습니다", "timestamp": 102000, "isFinal": true, "slideIndex": 2 },
+    { "text": "마지막으로 데이터 편향성과 개인정보 보호 문제를 반드시 고려해야 합니다 감사합니다", "timestamp": 164000, "isFinal": true, "slideIndex": 3 }
+  ],
+  "slideTimings": [
+    { "index": 0, "startMs": 0,      "endMs": 34000,  "targetSeconds": 30 },
+    { "index": 1, "startMs": 34000,  "endMs": 101000, "targetSeconds": 60 },
+    { "index": 2, "startMs": 101000, "endMs": 163000, "targetSeconds": 60 },
+    { "index": 3, "startMs": 163000, "endMs": 195000, "targetSeconds": 30 }
+  ],
+  "pauses": [
+    { "startMs": 15200, "endMs": 17800 },
+    { "startMs": 88000, "endMs": 91500 }
+  ],
+  "fillerEvents": [
+    { "word": "어",    "type": "instant", "timestamp": 8500,   "slideIndex": 0 },
+    { "word": "약간",  "type": "habit",   "timestamp": 42000,  "slideIndex": 1 },
+    { "word": "음",    "type": "instant", "timestamp": 56000,  "slideIndex": 1 },
+    { "word": "그니까","type": "habit",   "timestamp": 108000, "slideIndex": 2 }
+  ],
+  "analysis": {
+    "syllablesPerMinute": 298,
+    "fillerCount": 4,
+    "fillerBreakdown": {
+      "instant": { "어": 1, "음": 1 },
+      "habit":   { "약간": 1, "그니까": 1 }
+    },
+    "pauseCount": 2,
+    "scriptMatchRate": 0.82,
+    "slideScores": [
+      { "index": 0, "matchRate": 0.90, "durationRatio": 1.13 },
+      { "index": 1, "matchRate": 0.78, "durationRatio": 1.12 },
+      { "index": 2, "matchRate": 0.85, "durationRatio": 1.03 },
+      { "index": 3, "matchRate": 0.75, "durationRatio": 1.07 }
+    ],
+    "score": {
+      "total": 74,
+      "speed": 18,
+      "filler": 16,
+      "pause": 15,
+      "scriptMatch": 20,
+      "timing": 5
+    }
+  }
+}

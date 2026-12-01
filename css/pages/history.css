@@ -1,0 +1,96 @@
+/**
+ * history.css — 연습 기록 화면 전용 스타일
+ */
+
+/* ── 필터 바 ── */
+.history-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-6);
+  flex-wrap: wrap;
+}
+
+.history-filter .input {
+  max-width: 220px;
+}
+
+/* ── 추이 그래프 카드 ── */
+.history-chart-card {
+  margin-bottom: var(--sp-8);
+}
+
+.history-chart-card .card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.history-chart-title {
+  font-size: var(--text-md);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-1);
+}
+
+.history-chart-wrap {
+  position: relative;
+  height: 220px;
+}
+
+/* ── 세션 목록 ── */
+.session-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.session-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  padding: var(--sp-4) var(--sp-6);
+  cursor: pointer;
+}
+
+.session-card:hover { border-color: var(--c-accent); }
+
+.session-score {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-pill);
+  background: var(--c-accent-muted);
+  color: var(--c-accent);
+  font-size: var(--text-xl);
+  font-weight: var(--fw-bold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.session-info { flex: 1; min-width: 0; }
+
+.session-title {
+  font-size: var(--text-md);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: var(--sp-1);
+}
+
+.session-meta {
+  display: flex;
+  gap: var(--sp-3);
+  font-size: var(--text-xs);
+  color: var(--c-text-3);
+  flex-wrap: wrap;
+}
+
+.session-delta-positive { color: var(--c-success); }
+.session-delta-negative { color: var(--c-danger); }
+
+@media (max-width: 600px) {
+  .session-card { flex-wrap: wrap; }
+}

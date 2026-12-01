@@ -1,0 +1,115 @@
+/**
+ * onboarding.css — 온보딩 화면 전용 스타일
+ */
+
+.page-onboarding {
+  max-width: 640px;
+  padding-top: var(--sp-16);
+  padding-bottom: var(--sp-16);
+  text-align: center;
+}
+
+/* 히어로 섹션 */
+.onboarding-hero { margin-bottom: var(--sp-12); }
+
+.onboarding-logo {
+  font-size: var(--text-5xl);
+  font-weight: var(--fw-extrabold);
+  letter-spacing: -0.03em;
+  margin-bottom: var(--sp-6);
+  display: inline-block;
+}
+
+.onboarding-logo .logo-mark { color: var(--c-accent); }
+.onboarding-logo .logo-sep  { color: var(--c-text-3); }
+.onboarding-logo .logo-text { color: var(--c-text-1); }
+
+.onboarding-hero h1 {
+  font-size: var(--text-3xl);
+  margin-bottom: var(--sp-4);
+  line-height: var(--lh-tight);
+}
+
+.onboarding-hero p {
+  font-size: var(--text-lg);
+  color: var(--c-text-2);
+  line-height: var(--lh-normal);
+}
+
+/* 단계별 안내 */
+.onboarding-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  text-align: left;
+  margin-bottom: var(--sp-8);
+}
+
+.onboarding-step {
+  display: flex;
+  gap: var(--sp-4);
+  align-items: flex-start;
+  padding: var(--sp-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--ease-fast);
+}
+
+.onboarding-step:hover { border-color: var(--c-accent); }
+
+.step-number {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--c-accent-muted);
+  color: var(--c-accent);
+  font-weight: var(--fw-bold);
+  font-size: var(--text-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.onboarding-step h3 {
+  font-size: var(--text-md);
+  font-weight: var(--fw-semibold);
+  margin-bottom: var(--sp-1);
+}
+
+.onboarding-step p {
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+  margin: 0;
+}
+
+/* 개인정보 안내 */
+.onboarding-notice {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  padding: var(--sp-4);
+  background: var(--c-warning-muted);
+  border: 1px solid var(--c-warning);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--sp-10);
+  text-align: left;
+}
+
+.onboarding-notice svg { flex-shrink: 0; color: var(--c-warning); margin-top: 1px; }
+.onboarding-notice p   { font-size: var(--text-sm); color: var(--c-text-2); margin: 0; }
+
+/* CTA 버튼 */
+.onboarding-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+@media (max-width: 480px) {
+  .onboarding-logo { font-size: var(--text-4xl); }
+  .onboarding-hero h1 { font-size: var(--text-2xl); }
+}

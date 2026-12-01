@@ -1,0 +1,109 @@
+/**
+ * scripts.css — 대본 목록 & 편집기 화면 전용 스타일
+ */
+
+/* ── 대본 목록 ── */
+.script-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.script-card {}
+
+.script-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-3);
+}
+
+.script-card-title {
+  font-size: var(--text-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-1);
+  line-height: var(--lh-tight);
+  flex: 1;
+}
+
+.script-card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.script-card-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+/* ── 대본 편집기 ── */
+.page-script-editor .editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+}
+
+.editor-stats {
+  display: flex;
+  gap: var(--sp-4);
+}
+
+.editor-stat strong {
+  color: var(--c-text-1);
+  font-weight: var(--fw-semibold);
+}
+
+/* 슬라이드 타이밍 그리드 */
+.slide-timings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.slide-timing-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--sp-3);
+  align-items: center;
+}
+
+.slide-timing-label {
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  color: var(--c-text-2);
+  white-space: nowrap;
+}
+
+/* 편집기 푸터 액션 */
+.editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+  padding-top: var(--sp-6);
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+@media (max-width: 600px) {
+  .script-card-header   { flex-direction: column; gap: var(--sp-3); }
+  .script-card-actions  { width: 100%; justify-content: flex-start; }
+  .editor-footer        { flex-direction: column; }
+  .editor-footer .btn   { width: 100%; }
+}

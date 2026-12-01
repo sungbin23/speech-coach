@@ -1,0 +1,166 @@
+/**
+ * tokens.css — 디자인 토큰
+ * 모든 색상·간격·폰트·그림자·반경을 CSS 변수로 정의합니다.
+ * 다크 모드(기본) → 라이트 모드 오버라이드 → 시스템 선호 대응 순서로 적용됩니다.
+ */
+
+/* ━━━ 다크 모드 (기본값 — 심야 연습실) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+:root {
+  /* 배경 계층 */
+  --c-bg:             #0F1117;
+  --c-surface:        #1A1D27;
+  --c-surface-raised: #22263A;
+  --c-border:         #2A2D3A;
+  --c-border-subtle:  #1F2235;
+
+  /* 텍스트 */
+  --c-text-1: #F0F2F8;
+  --c-text-2: #8A8FA8;
+  --c-text-3: #4A4F66;
+
+  /* 포인트 */
+  --c-accent:       #6C8EFF;
+  --c-accent-hover: #849CFF;
+  --c-accent-muted: rgba(108, 142, 255, 0.15);
+
+  /* 상태 */
+  --c-success:       #4ADE80;
+  --c-success-muted: rgba(74, 222, 128, 0.15);
+  --c-warning:       #FBBF24;
+  --c-warning-muted: rgba(251, 191, 36, 0.15);
+  --c-danger:        #F87171;
+  --c-danger-muted:  rgba(248, 113, 113, 0.15);
+
+  /* 오버레이 */
+  --c-overlay: rgba(0, 0, 0, 0.65);
+
+  /* 그림자 */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.25);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.45), 0 2px 4px rgba(0,0,0,0.3);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.55), 0 4px 8px rgba(0,0,0,0.3);
+  --shadow-accent: 0 0 0 3px var(--c-accent-muted);
+
+  /* ── 간격 (4px 단위) ── */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  20px;
+  --sp-6:  24px;
+  --sp-7:  28px;
+  --sp-8:  32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-20: 80px;
+
+  /* ── 폰트 크기 ── */
+  --text-xs:  12px;
+  --text-sm:  14px;
+  --text-md:  16px;
+  --text-lg:  18px;
+  --text-xl:  20px;
+  --text-2xl: 24px;
+  --text-3xl: 28px;
+  --text-4xl: 32px;
+  --text-5xl: 40px;
+
+  /* ── 폰트 굵기 ── */
+  --fw-regular:   400;
+  --fw-medium:    500;
+  --fw-semibold:  600;
+  --fw-bold:      700;
+  --fw-extrabold: 800;
+
+  /* ── 줄 높이 ── */
+  --lh-tight:  1.3;
+  --lh-normal: 1.6;
+  --lh-loose:  1.85;
+
+  /* ── 둥글기 ── */
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   16px;
+  --radius-xl:   24px;
+  --radius-pill: 9999px;
+
+  /* ── 전환 ── */
+  --ease-fast:   150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-slow:   400ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ── 레이아웃 ── */
+  --nav-height:   56px;
+  --content-max:  920px;
+}
+
+/* ━━━ 라이트 모드 오버라이드 (화이트 노트) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+:root[data-theme="light"] {
+  --c-bg:             #FAFAFA;
+  --c-surface:        #FFFFFF;
+  --c-surface-raised: #F3F4F8;
+  --c-border:         #E8E8ED;
+  --c-border-subtle:  #F0F0F5;
+
+  --c-text-1: #111113;
+  --c-text-2: #6B6B78;
+  --c-text-3: #AEAEBA;
+
+  --c-accent:       #3B5BFF;
+  --c-accent-hover: #2A4AEE;
+  --c-accent-muted: rgba(59, 91, 255, 0.12);
+
+  --c-success:       #22C55E;
+  --c-success-muted: rgba(34, 197, 94, 0.12);
+  --c-warning:       #F59E0B;
+  --c-warning-muted: rgba(245, 158, 11, 0.12);
+  --c-danger:        #EF4444;
+  --c-danger-muted:  rgba(239, 68, 68, 0.12);
+
+  --c-overlay: rgba(0, 0, 0, 0.4);
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.10), 0 2px 4px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12), 0 4px 8px rgba(0,0,0,0.07);
+}
+
+/* ━━━ 시스템 라이트 모드 (수동 설정 없는 경우) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) {
+    --c-bg:             #FAFAFA;
+    --c-surface:        #FFFFFF;
+    --c-surface-raised: #F3F4F8;
+    --c-border:         #E8E8ED;
+    --c-border-subtle:  #F0F0F5;
+
+    --c-text-1: #111113;
+    --c-text-2: #6B6B78;
+    --c-text-3: #AEAEBA;
+
+    --c-accent:       #3B5BFF;
+    --c-accent-hover: #2A4AEE;
+    --c-accent-muted: rgba(59, 91, 255, 0.12);
+
+    --c-success:       #22C55E;
+    --c-success-muted: rgba(34, 197, 94, 0.12);
+    --c-warning:       #F59E0B;
+    --c-warning-muted: rgba(245, 158, 11, 0.12);
+    --c-danger:        #EF4444;
+    --c-danger-muted:  rgba(239, 68, 68, 0.12);
+
+    --c-overlay: rgba(0, 0, 0, 0.4);
+
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.10), 0 2px 4px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.12), 0 4px 8px rgba(0,0,0,0.07);
+  }
+}
+
+/* ━━━ 모션 감소 선호 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease-fast:   0ms;
+    --ease-normal: 0ms;
+    --ease-slow:   0ms;
+  }
+}

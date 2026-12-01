@@ -1,0 +1,169 @@
+/**
+ * layout.css — 앱 셸 레이아웃
+ * 상단 내비게이션, 메인 콘텐츠 영역, 페이지 그리드, 반응형, 집중 모드
+ */
+
+/* ━━━ 앱 루트 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* ━━━ 상단 내비게이션 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.app-nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--nav-height);
+  background: var(--c-bg);
+  border-bottom: 1px solid var(--c-border-subtle);
+  z-index: 1000;
+  /* 반투명 블러 효과 */
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background-color: color-mix(in srgb, var(--c-bg) 85%, transparent);
+  transition: border-color var(--ease-normal);
+}
+
+.nav-inner {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 var(--sp-6);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+/* 로고 */
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  text-decoration: none;
+  font-size: var(--text-xl);
+  font-weight: var(--fw-extrabold);
+  letter-spacing: -0.02em;
+  margin-right: auto;
+  flex-shrink: 0;
+}
+
+.nav-logo:hover { opacity: 0.85; }
+.nav-logo:focus-visible { border-radius: var(--radius-sm); }
+
+.nav-logo-mark { color: var(--c-accent); }
+.nav-logo-sep  { color: var(--c-text-3); margin: 0 1px; }
+.nav-logo-text { color: var(--c-text-1); }
+
+/* 내비 링크 목록 */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.nav-link {
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  color: var(--c-text-2);
+  text-decoration: none;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md);
+  transition: color var(--ease-fast), background var(--ease-fast);
+  line-height: 1;
+}
+
+.nav-link:hover {
+  color: var(--c-text-1);
+  background: var(--c-surface);
+}
+
+.nav-link.active {
+  color: var(--c-accent);
+  background: var(--c-accent-muted);
+}
+
+/* 테마 토글 */
+#theme-toggle {
+  position: relative;
+}
+
+#theme-toggle .icon-moon,
+#theme-toggle .icon-sun {
+  transition: opacity var(--ease-fast);
+}
+
+/* ━━━ 메인 콘텐츠 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.app-main {
+  flex: 1;
+  margin-top: var(--nav-height);
+  opacity: 1;
+  transition: opacity var(--ease-fast);
+}
+
+.app-main.page-transitioning {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ━━━ 페이지 공통 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.page {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--sp-10) var(--sp-6) var(--sp-16);
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-8);
+  padding-bottom: var(--sp-6);
+  border-bottom: 1px solid var(--c-border-subtle);
+}
+
+.page-header-left { flex: 1; }
+
+.page-title {
+  font-size: var(--text-3xl);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-1);
+  line-height: var(--lh-tight);
+}
+
+.page-subtitle {
+  font-size: var(--text-sm);
+  color: var(--c-text-3);
+  margin-top: var(--sp-1);
+}
+
+.page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+/* ━━━ 리허설 집중 모드 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+body.rehearsal-mode .app-nav   { display: none; }
+body.rehearsal-mode .app-main  { margin-top: 0; }
+
+/* ━━━ 반응형 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@media (max-width: 768px) {
+  .nav-inner   { padding: 0 var(--sp-4); }
+  .page        { padding: var(--sp-6) var(--sp-4) var(--sp-12); }
+
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-3);
+  }
+
+  .page-title  { font-size: var(--text-2xl); }
+}
+
+@media (max-width: 480px) {
+  .nav-link    { padding: var(--sp-2); }
+  .nav-logo    { font-size: var(--text-lg); }
+}

@@ -1,0 +1,41 @@
+/**
+ * print.css — 리포트 PDF/인쇄 출력 전용 스타일
+ */
+
+@media print {
+  /* 인쇄 불필요 요소 숨김 */
+  .app-nav,
+  .btn,
+  .toast-container,
+  .modal-backdrop,
+  #theme-toggle,
+  .report-actions { display: none !important; }
+
+  /* 여백 및 색상 */
+  :root {
+    --c-bg:      #fff;
+    --c-surface: #fff;
+    --c-text-1:  #111;
+    --c-text-2:  #444;
+    --c-text-3:  #888;
+    --c-border:  #ccc;
+  }
+
+  body {
+    background: #fff;
+    color: #111;
+    font-size: 11pt;
+  }
+
+  .app-main { margin-top: 0; }
+  .page     { padding: 0; max-width: 100%; }
+
+  /* 페이지 나누기 */
+  .report-section { page-break-inside: avoid; }
+
+  /* 링크 URL 표시 안 함 */
+  a[href]::after { content: none; }
+
+  /* 그래프는 그대로 렌더링 */
+  canvas { max-width: 100%; }
+}

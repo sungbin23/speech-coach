@@ -1,0 +1,194 @@
+/**
+ * report.css — 결과 리포트 화면 전용 스타일
+ */
+
+/* ── 점수 게이지 ── */
+.score-section {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-10);
+  padding: var(--sp-8);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-xl);
+  margin-bottom: var(--sp-8);
+}
+
+.score-gauge-wrap {
+  flex-shrink: 0;
+  position: relative;
+  width: 160px;
+  height: 160px;
+}
+
+.score-gauge-wrap canvas { display: block; }
+
+.score-gauge-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.score-gauge-number {
+  font-size: var(--text-4xl);
+  font-weight: var(--fw-extrabold);
+  color: var(--c-text-1);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-gauge-unit {
+  font-size: var(--text-sm);
+  color: var(--c-text-3);
+}
+
+.score-summary { flex: 1; }
+
+.score-verdict {
+  font-size: var(--text-xl);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-1);
+  margin-bottom: var(--sp-3);
+  line-height: var(--lh-tight);
+}
+
+.score-tips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.score-tip {
+  display: flex;
+  gap: var(--sp-2);
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+}
+
+.score-tip-num {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--c-accent-muted);
+  color: var(--c-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-bold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── 지표 카드 그리드 ── */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-8);
+}
+
+.metric-card {
+  padding: var(--sp-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+}
+
+.metric-card-label {
+  font-size: var(--text-xs);
+  color: var(--c-text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--sp-2);
+}
+
+.metric-card-value {
+  font-size: var(--text-2xl);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-1);
+  line-height: 1;
+  margin-bottom: var(--sp-1);
+}
+
+.metric-card-sub {
+  font-size: var(--text-xs);
+  color: var(--c-text-2);
+}
+
+/* ── 리포트 섹션 공통 ── */
+.report-section {
+  margin-bottom: var(--sp-10);
+}
+
+.report-section-title {
+  font-size: var(--text-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-1);
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--c-border-subtle);
+}
+
+/* ── 자막 타임라인 ── */
+.transcript-timeline {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-6);
+  line-height: var(--lh-loose);
+  font-size: var(--text-md);
+}
+
+.transcript-filler {
+  background: var(--c-warning-muted);
+  color: var(--c-warning);
+  border-radius: 3px;
+  padding: 1px 3px;
+  font-weight: var(--fw-medium);
+}
+
+.transcript-pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--text-xs);
+  color: var(--c-text-3);
+  margin: 0 var(--sp-1);
+  vertical-align: middle;
+}
+
+/* ── 대본 비교 뷰 ── */
+.script-compare {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-6);
+}
+
+.compare-line {
+  padding: 3px 0;
+  line-height: var(--lh-loose);
+}
+
+.match-match   { color: var(--c-text-1); }
+.match-partial { background: var(--c-warning-muted); border-radius: 3px; padding: 1px 3px; }
+.match-missing { background: var(--c-danger-muted); color: var(--c-danger); border-radius: 3px; padding: 1px 3px; text-decoration: line-through; }
+.match-ad-lib  { background: var(--c-accent-muted); color: var(--c-accent); border-radius: 3px; padding: 1px 3px; }
+
+/* ── 리포트 액션 ── */
+.report-actions {
+  display: flex;
+  gap: var(--sp-3);
+  justify-content: flex-end;
+  padding-top: var(--sp-6);
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+@media (max-width: 600px) {
+  .score-section  { flex-direction: column; align-items: center; text-align: center; }
+  .metric-grid    { grid-template-columns: repeat(2, 1fr); }
+  .report-actions { flex-direction: column; }
+}

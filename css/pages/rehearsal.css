@@ -1,0 +1,233 @@
+/**
+ * rehearsal.css — 리허설 집중 모드 화면 전용 스타일
+ */
+
+.rehearsal-view {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--c-bg);
+  overflow: hidden;
+}
+
+/* ── 상단 HUD ── */
+.rehearsal-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-6);
+  border-bottom: 1px solid var(--c-border-subtle);
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+}
+
+.hud-slide-info {
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-1);
+}
+
+.hud-timer {
+  font-size: var(--text-xl);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-1);
+}
+
+.hud-timer.overtime { color: var(--c-danger); }
+
+.hud-actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+/* ── 메인 영역 ── */
+.rehearsal-main {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--sp-6);
+  padding: var(--sp-8) var(--sp-8) var(--sp-4);
+  overflow: hidden;
+}
+
+/* 대본 패널 */
+.script-panel {
+  overflow-y: auto;
+}
+
+.script-panel-text {
+  font-size: var(--text-2xl);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-loose);
+  color: var(--c-text-1);
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* 자막 패널 */
+.caption-panel {
+  min-height: 72px;
+  max-width: 760px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.caption-final {
+  font-size: var(--text-lg);
+  color: var(--c-text-1);
+  line-height: var(--lh-normal);
+}
+
+.caption-interim {
+  font-size: var(--text-lg);
+  color: var(--c-text-3);
+  line-height: var(--lh-normal);
+}
+
+/* ── 하단 컨트롤 ── */
+.rehearsal-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-6);
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+/* 슬라이드 진행 바 */
+.slide-progress-bar {
+  flex: 1;
+  height: 4px;
+  background: var(--c-border);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.slide-progress-fill {
+  height: 100%;
+  background: var(--c-accent);
+  border-radius: var(--radius-pill);
+  transition: width 1s linear;
+}
+
+.slide-progress-fill.overtime { background: var(--c-danger); }
+
+/* 음량 미터 */
+.volume-meter {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.volume-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 20px;
+}
+
+.volume-bar {
+  width: 3px;
+  min-height: 2px;
+  background: var(--c-accent);
+  border-radius: var(--radius-pill);
+  transition: height 0.08s ease-out;
+}
+
+/* 단축키 안내 */
+.shortcut-hints {
+  display: flex;
+  gap: var(--sp-4);
+  font-size: var(--text-xs);
+  color: var(--c-text-3);
+}
+
+.shortcut-hint kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: var(--text-xs);
+  margin-right: 4px;
+}
+
+/* 실시간 피드백 칩 */
+.feedback-chip {
+  position: fixed;
+  bottom: calc(var(--sp-16) + var(--sp-4));
+  right: var(--sp-6);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+  box-shadow: var(--shadow-md);
+  animation: chip-in var(--ease-normal) forwards;
+  pointer-events: none;
+}
+
+@keyframes chip-in {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+/* 카운트다운 오버레이 */
+.countdown-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--c-overlay);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  z-index: 500;
+}
+
+.countdown-number {
+  font-size: 96px;
+  font-weight: var(--fw-extrabold);
+  color: var(--c-accent);
+  line-height: 1;
+  animation: countdown-pulse 1s ease-out;
+}
+
+.countdown-label {
+  font-size: var(--text-lg);
+  color: var(--c-text-2);
+}
+
+@keyframes countdown-pulse {
+  0%   { transform: scale(1.3); opacity: 0; }
+  30%  { transform: scale(1.0); opacity: 1; }
+  80%  { transform: scale(1.0); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0; }
+}
+
+/* 녹음 버튼 펄스 */
+.btn-record {
+  position: relative;
+}
+.btn-record.recording::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--c-danger);
+  animation: record-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes record-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.4; transform: scale(1.15); }
+}
+
+@media (max-width: 768px) {
+  .rehearsal-main       { padding: var(--sp-4); }
+  .script-panel-text    { font-size: var(--text-xl); }
+  .shortcut-hints       { display: none; }
+}
