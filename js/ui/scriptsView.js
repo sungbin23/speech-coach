@@ -151,7 +151,14 @@ function renderEmpty() {
       </p>
       <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap;justify-content:center">
         <a href="#/scripts/new" class="btn btn-primary">새 대본 만들기</a>
-        <button class="btn btn-secondary" id="btn-load-sample">샘플 대본으로 시작하기</button>
+        <a href="#/demo" class="btn btn-secondary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          데모로 체험하기
+        </a>
+        <button class="btn btn-ghost" id="btn-load-sample">샘플 대본으로 시작하기</button>
       </div>
     </div>
   `;

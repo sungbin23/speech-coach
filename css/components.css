@@ -192,6 +192,7 @@
 
 .badge-default  { background: var(--c-surface-raised); color: var(--c-text-2); }
 .badge-accent   { background: var(--c-accent-muted);   color: var(--c-accent); }
+.badge-info     { background: var(--c-accent-muted);   color: var(--c-accent); }
 .badge-success  { background: var(--c-success-muted);  color: var(--c-success); }
 .badge-warning  { background: var(--c-warning-muted);  color: var(--c-warning); }
 .badge-danger   { background: var(--c-danger-muted);   color: var(--c-danger); }

@@ -56,6 +56,13 @@ export function renderOnboarding(container) {
 
       <div class="onboarding-actions">
         <button class="btn btn-primary btn-lg" id="onboarding-start">시작하기</button>
+        <a href="#/demo" class="btn btn-secondary" id="onboarding-demo">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          데모로 체험하기
+        </a>
         <a href="#/scripts" class="btn btn-ghost" id="onboarding-skip">건너뛰기</a>
       </div>
     </div>
@@ -64,6 +71,11 @@ export function renderOnboarding(container) {
   document.getElementById('onboarding-start')?.addEventListener('click', () => {
     settings.set({ hasSeenOnboarding: true });
     navigate('/scripts');
+  });
+
+  // 데모 체험하기도 플래그 세팅
+  document.getElementById('onboarding-demo')?.addEventListener('click', () => {
+    settings.set({ hasSeenOnboarding: true });
   });
 
   // 건너뛰기도 플래그 세팅

@@ -12,6 +12,7 @@ import { renderRehearsal }      from './ui/rehearsalView.js';
 import { renderReport }         from './ui/reportView.js';
 import { renderHistory }        from './ui/historyView.js';
 import { renderSettings }       from './ui/settingsView.js';
+import { renderDemoPlayer }     from './ui/demoPlayer.js';
 import { countSyllables }       from './utils/korean.js';
 
 // scriptEditor에서 음절 계산 접근용 (ES Module 방식으로 대체하면 제거 가능)
@@ -98,6 +99,7 @@ function registerRoutes() {
   registerRoute('/scripts/:id/edit',     renderScriptEditor);
   registerRoute('/rehearsal/:scriptId',  renderRehearsal);
   registerRoute('/report/:id',           renderReport);
+  registerRoute('/demo',                 renderDemoPlayer);
   registerRoute('/history',              renderHistory);
   registerRoute('/settings',             renderSettings);
 }
