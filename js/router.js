@@ -31,11 +31,39 @@ export function startRouter() {
 
 /** 현재 해시에서 라우트 매칭 → 핸들러 호출 */
 function handleRoute() {
-  const hash   = window.location.hash || '#/';
-  const path   = hash.startsWith('#') ? hash.slice(1) : hash;
-  const main   = document.getElementById('app-main');
+  const hash = window.location.hash || '#/';
+  const path = hash.startsWith('#') ? hash.slice(1) : hash;
+  const main = document.getElementById('app-main');
   if (!main) return;
 
+  // 이탈 방지 가드: 편집기 등에서 미저장 내용이 있을 때 이동 전 확인
+  // handleRoute가 hashchangeHandler보다 먼저 등록되므로 이 위치에서 처리해야 함
+  if (typeof window._navGuard === 'function') {
+    const guard    = window._navGuard;
+    const prevHash = window._navGuardHash ?? '#/';
+    // 임시 해제 (guard 내부에서 navigate 호출 시 무한루프 방지)
+    window._navGuard     = null;
+    window._navGuardHash = null;
+
+    guard(path).then(proceed => {
+      if (proceed) {
+        renderRoute(hash, path, main);
+      } else {
+        // 이동 취소 → URL·nav 활성 상태 복원, 가드 재등록
+        history.replaceState(null, '', prevHash);
+        updateNavActive(prevHash.startsWith('#') ? prevHash.slice(1) : prevHash);
+        window._navGuard     = guard;
+        window._navGuardHash = prevHash;
+      }
+    });
+    return; // 비동기 처리 중 — 렌더 없이 반환
+  }
+
+  renderRoute(hash, path, main);
+}
+
+/** 실제 렌더 실행 (nav guard 통과 후) */
+function renderRoute(hash, path, main) {
   updateNavActive(path);
 
   const match = matchRoute(path);
@@ -46,14 +74,11 @@ function handleRoute() {
 
   // 페이드 전환
   main.classList.add('page-transitioning');
-  // 최소 한 프레임 대기 후 렌더 (opacity: 0이 적용된 뒤 콘텐츠 교체)
   requestAnimationFrame(() => {
     setTimeout(() => {
       try {
-        // 이전 페이지 정리 (이벤트 리스너 등)
         if (window._pageCleanup) { window._pageCleanup(); window._pageCleanup = null; }
         match.handler(main, match.params);
-        // 첫 번째 뷰 렌더 성공 시 초기 로딩 타임아웃 해제
         if (window._loadTimer) { clearTimeout(window._loadTimer); delete window._loadTimer; }
       } catch (e) {
         console.error('[router] 뷰 렌더 오류:', e);

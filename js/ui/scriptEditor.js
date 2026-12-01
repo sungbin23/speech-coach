@@ -146,27 +146,24 @@ export function renderScriptEditor(container, params) {
     document.getElementById('editor-pane-right')?.classList.toggle('editor-tab-hidden', !isPreview);
   });
 
-  // hashchange nav guard
-  const hashchangeHandler = async e => {
-    if (!_isDirty) return;
-    const targetHash = window.location.hash;
-    history.replaceState(null, '', '#' + (id ? `/scripts/${id}/edit` : '/scripts/new'));
+  // 이탈 방지: 라우터의 nav guard 훅에 등록 (router.js handleRoute에서 렌더 전 호출됨)
+  window._navGuard = async (_targetPath) => {
+    if (!_isDirty) return true;
     const ok = await showConfirm({
-      title: '변경사항 저장 안 함',
-      message: '저장하지 않고 이동하면 작성 중인 내용이 사라져요.',
+      title:        '변경사항 저장 안 함',
+      message:      '저장하지 않고 이동하면 작성 중인 내용이 사라져요.',
       confirmLabel: '이동',
     });
-    if (ok) {
-      _isDirty = false;
-      window.location.hash = targetHash;
-    }
+    if (ok) _isDirty = false;
+    return ok;
   };
-  window.addEventListener('hashchange', hashchangeHandler);
+  window._navGuardHash = window.location.hash;
 
-  // Register cleanup
+  // 페이지 정리
   window._pageCleanup = () => {
     document.removeEventListener('keydown', keydownHandler);
-    window.removeEventListener('hashchange', hashchangeHandler);
+    window._navGuard     = null;
+    window._navGuardHash = null;
     clearTimeout(_draftTimer);
     clearTimeout(_previewTimer);
     _isDirty = false;
