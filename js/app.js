@@ -38,13 +38,29 @@ function isDarkActive() {
   return !window.matchMedia('(prefers-color-scheme: light)').matches;
 }
 
+const THEME_LABELS = {
+  dark:   ['다크 모드',    '라이트로'],
+  light:  ['라이트 모드',  '시스템 설정으로'],
+  system: ['시스템 설정',  '다크로'],
+};
+
 function updateThemeIcon(theme) {
-  const moon = document.querySelector('#theme-toggle .icon-moon');
-  const sun  = document.querySelector('#theme-toggle .icon-sun');
-  if (!moon || !sun) return;
-  const dark = theme === 'dark' || (theme === 'system' && isDarkActive());
-  moon.style.display = dark ? 'none'  : 'block';
-  sun.style.display  = dark ? 'block' : 'none';
+  const moon    = document.querySelector('#theme-toggle .icon-moon');
+  const sun     = document.querySelector('#theme-toggle .icon-sun');
+  const monitor = document.querySelector('#theme-toggle .icon-monitor');
+  const btn     = document.getElementById('theme-toggle');
+  if (!moon || !sun || !monitor) return;
+
+  moon.style.display    = theme === 'dark'   ? 'block' : 'none';
+  sun.style.display     = theme === 'light'  ? 'block' : 'none';
+  monitor.style.display = theme === 'system' ? 'block' : 'none';
+
+  if (btn) {
+    const [current, next] = THEME_LABELS[theme] ?? THEME_LABELS.system;
+    const label = `현재: ${current} (클릭하면 ${next})`;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+  }
 }
 
 // 설정 화면에서도 호출 가능하도록 전역 노출

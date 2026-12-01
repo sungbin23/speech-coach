@@ -35,11 +35,15 @@
   <h2>대본 비교 (scriptMatcher.js)</h2>
   <div id="test-script"></div>
 
+  <h2>슬라이드 파싱 (scriptParser.js)</h2>
+  <div id="test-parser"></div>
+
   <script type="module">
     import { countSyllables, normalizeText, similarity, splitIntoSentences } from '../js/utils/korean.js';
     import { detectFillers, calcFillerScore }         from '../js/analysis/fillerDetector.js';
     import { calcSyllablesPerMinute, calcSpeedScore } from '../js/analysis/speedAnalyzer.js';
     import { compareSlide }                           from '../js/analysis/scriptMatcher.js';
+    import { parseSlides, autoDistribute, secsToMinSec } from '../js/utils/scriptParser.js';
 
     let total = 0, passed = 0;
 
@@ -91,6 +95,56 @@
     // ── scriptMatcher.js 테스트 (TODO: 3단계) ──
     runTests('test-script', [
       { name: '(TODO) 대본 비교는 3단계에서 추가', expected: 'pending', actual: 'pending' },
+    ]);
+
+    // ── scriptParser.js 테스트 ──
+    runTests('test-parser', [
+      // parseSlides: 기본 구분
+      { name: 'parseSlides: --- 2개 → 슬라이드 3개',
+        expected: 3,
+        actual: parseSlides('A\n---\nB\n---\nC').length },
+      // 앞뒤 공백 허용
+      { name: 'parseSlides: 앞뒤 공백 있는 --- 도 구분자로 처리',
+        expected: 2,
+        actual: parseSlides('A\n  ---  \nB').length },
+      // 연속 --- (빈 슬라이드 허용)
+      { name: 'parseSlides: 연속 --- → 빈 슬라이드 포함',
+        expected: 3,
+        actual: parseSlides('A\n---\n---\nB').length },
+      // 맨 앞 ---
+      { name: 'parseSlides: 맨 앞 --- → 첫 슬라이드가 빈 문자열',
+        expected: '',
+        actual: parseSlides('---\nB')[0] },
+      // 맨 뒤 ---
+      { name: 'parseSlides: 맨 뒤 --- → 마지막 슬라이드가 빈 문자열',
+        expected: '',
+        actual: parseSlides('A\n---')[1] },
+      // --- 없으면 슬라이드 1개
+      { name: 'parseSlides: --- 없으면 슬라이드 1개',
+        expected: 1,
+        actual: parseSlides('내용만 있는 대본').length },
+      // 빈 문자열
+      { name: 'parseSlides: 빈 문자열 → [""]',
+        expected: 1,
+        actual: parseSlides('').length },
+
+      // autoDistribute: 합계 일치
+      { name: 'autoDistribute: 합계가 totalSecs와 정확히 일치',
+        expected: 180,
+        actual: autoDistribute(180, [100, 150, 200, 80, 120]).reduce((a, b) => a + b, 0) },
+      // 균등 배분 (음절 0)
+      { name: 'autoDistribute: 음절 0일 때 균등 배분 합계 일치',
+        expected: 60,
+        actual: autoDistribute(60, [0, 0, 0]).reduce((a, b) => a + b, 0) },
+      // 반올림 오차 보정 (1초 나머지)
+      { name: 'autoDistribute: 나머지 1초 보정 (10초, 3슬라이드)',
+        expected: 10,
+        actual: autoDistribute(10, [1, 1, 1]).reduce((a, b) => a + b, 0) },
+
+      // secsToMinSec
+      { name: 'secsToMinSec: 65초 → "1:05"',   expected: '1:05', actual: secsToMinSec(65) },
+      { name: 'secsToMinSec: 0초 → "0:00"',    expected: '0:00', actual: secsToMinSec(0)  },
+      { name: 'secsToMinSec: 3600초 → "60:00"', expected: '60:00', actual: secsToMinSec(3600) },
     ]);
 
     document.getElementById('summary').textContent =

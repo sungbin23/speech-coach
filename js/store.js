@@ -179,6 +179,20 @@ export const settings = {
   },
 };
 
+// ─── 임시 저장 (drafts) ───────────────────────────────────────────────────────
+
+export const drafts = {
+  save(key, data) {
+    writeRaw(`speechcoach_draft_${key}`, { ...data, _savedAt: Date.now() });
+  },
+  load(key) {
+    return readRaw(`speechcoach_draft_${key}`, null);
+  },
+  delete(key) {
+    try { localStorage.removeItem(`speechcoach_draft_${key}`); } catch (e) {}
+  },
+};
+
 /** 얕은 깊이의 객체 병합 (1단계 중첩까지) */
 function deepMerge(base, override) {
   const result = { ...base };

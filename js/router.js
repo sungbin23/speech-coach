@@ -50,6 +50,8 @@ function handleRoute() {
   requestAnimationFrame(() => {
     setTimeout(() => {
       try {
+        // 이전 페이지 정리 (이벤트 리스너 등)
+        if (window._pageCleanup) { window._pageCleanup(); window._pageCleanup = null; }
         match.handler(main, match.params);
         // 첫 번째 뷰 렌더 성공 시 초기 로딩 타임아웃 해제
         if (window._loadTimer) { clearTimeout(window._loadTimer); delete window._loadTimer; }
