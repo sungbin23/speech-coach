@@ -1,5 +1,5 @@
 {
-  "_comment": "3차 실측 테스트 (약 2분, 5슬라이드, 외부 리뷰 반영 후). 팬텀 interim 수정·일시정지 제외·순차 매칭 적용 상태",
+  "_comment": "합성 데이터(실측 아님) — 외부 리뷰 반영(d28ad6b) 후 엔진 동작을 검증하기 위해 AI가 생성한 픽스처. volumeFrames 1초 간격·완벽한 slideIndex·정확히 115000ms 등 실제 녹음에서는 나타나지 않는 패턴 포함. 실측 데이터는 디버그 [fixture로 내보내기]로만 생성할 것.",
   "durationMs": 115000,
   "noiseBaseline": 0.004,
   "slideTimings": [
