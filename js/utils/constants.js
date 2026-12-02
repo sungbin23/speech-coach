@@ -69,6 +69,12 @@ export const EST_FILLER_MAX_MS  = 1500;
 /** 목소리 에너지 판단 시 소음 기준선에 곱하는 여유 배율 */
 export const EST_FILLER_RMS_MULT = 1.8;
 
+// ─── 슬라이드 타이밍 초과·부족 판정 임계값 ──────────────────────────────────────
+/** 목표 대비 실제 비율이 이 값 이상이면 "초과" (차트 주의 색 + 카드 경고) */
+export const TIMING_RATIO_OVER  = 1.3;
+/** 목표 대비 실제 비율이 이 값 이하이면 "부족" (차트 주의 색 + 카드 경고) */
+export const TIMING_RATIO_UNDER = 0.7;
+
 // ─── localStorage ─────────────────────────────────────────────────────────────
 export const STORAGE_VERSION = 2;
 export const STORAGE_KEYS = {

@@ -5,7 +5,7 @@
 
 import { sessions }                      from '../store.js';
 import { escapeHtml, formatDuration, formatSeconds } from '../utils/korean.js';
-import { SPEED_SPM_MIN, SPEED_SPM_MAX, SCORE_WEIGHTS, FILLER_INSTANT, FILLER_HABIT } from '../utils/constants.js';
+import { SPEED_SPM_MIN, SPEED_SPM_MAX, SCORE_WEIGHTS, FILLER_INSTANT, FILLER_HABIT, TIMING_RATIO_OVER, TIMING_RATIO_UNDER } from '../utils/constants.js';
 import { analyzeSession }               from '../analysis/index.js';
 
 const isDebug = new URLSearchParams(location.search).get('debug') === '1';
@@ -208,6 +208,10 @@ function buildHtml({ session, a, sc, title, dateStr, durStr, isDemo }) {
   <!-- ⑤ 슬라이드별 시간 (Chart.js) -->
   <section id="sec-timing" class="report-section">
     <h2 class="report-section-title">슬라이드별 시간</h2>
+    <div class="timing-chart-legend">
+      <span class="tcl-item"><span class="tcl-swatch tcl-swatch--bar"></span>실제 시간</span>
+      <span class="tcl-item"><span class="tcl-swatch tcl-swatch--line"></span>목표</span>
+    </div>
     <div class="timing-chart-wrap">
       <canvas id="timing-chart" aria-label="슬라이드별 소요 시간 차트"></canvas>
     </div>
@@ -677,7 +681,8 @@ function initTimingChart(slideTimingData, slides) {
 
   const barColors = actuals.map((a, i) => {
     if (!targets[i]) return accent;
-    return a / targets[i] > 1.3 ? warn : accent;
+    const ratio = a / targets[i];
+    return ratio >= TIMING_RATIO_OVER || ratio <= TIMING_RATIO_UNDER ? warn : accent;
   });
 
   // 커스텀 플러그인: 각 막대 행에 목표 위치 세로선 직접 그리기
@@ -703,6 +708,9 @@ function initTimingChart(slideTimingData, slides) {
       ctx.restore();
     },
   };
+
+  // 컨테이너 높이를 차트 생성 전에 설정 (Chart.js가 초기화 시 높이를 읽음)
+  canvas.parentElement.style.height = `${Math.max(200, slideTimingData.length * 52 + 60)}px`;
 
   if (timingChart) timingChart.destroy();
   timingChart = new Chart(canvas.getContext('2d'), {
@@ -749,12 +757,17 @@ function initTimingChart(slideTimingData, slides) {
     },
   });
   timingChart._targetData = targets;
+  timingChart.resize();
 
-  // 캔버스 높이 슬라이드 수에 맞게
-  canvas.parentElement.style.height = `${Math.max(200, slideTimingData.length * 52 + 60)}px`;
+  const beforePrintFn = () => { if (timingChart) timingChart.update({ duration: 0 }); };
+  window.removeEventListener('beforeprint', canvas._beforePrintHandler);
+  window.addEventListener('beforeprint', beforePrintFn);
+  canvas._beforePrintHandler = beforePrintFn;
 }
 
 function destroyCharts() {
+  const c = document.getElementById('timing-chart');
+  if (c?._beforePrintHandler) window.removeEventListener('beforeprint', c._beforePrintHandler);
   if (scoreChart) { scoreChart.destroy(); scoreChart = null; }
   if (timingChart) { timingChart.destroy(); timingChart = null; }
 }

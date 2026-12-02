@@ -64,7 +64,7 @@ function makeScreens(base) {
               id: 'demo_script_001',
               title: '생성형 AI를 활용한 학습법 (약 2분)',
               content: '슬라이드 1\n---\n슬라이드 2',
-              totalTargetSeconds: 120,
+              totalTargetSeconds: 110,
               createdAt: Date.now(),
             });
             localStorage.setItem('speechcoach_scripts', JSON.stringify(existing));

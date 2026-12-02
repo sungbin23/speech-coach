@@ -203,6 +203,13 @@ const paraCount = allSentences.filter(s => s.status === 'paraphrase').length;
 const omitCount = allSentences.filter(s => s.status === 'omit').length;
 testTrue(`데모세션 바꿔말함 2 (실제 ${paraCount})`, paraCount === 2);
 testTrue(`데모세션 누락 1 (실제 ${omitCount})`, omitCount === 1);
+// 의도 고정 (데모 데이터 정합성)
+testTrue(`데모세션 군말 8-12 (실제 ${result.fillers.total})`, result.fillers.total >= 8 && result.fillers.total <= 12);
+testTrue(`데모세션 멈춤 정확히 3회 (실제 ${result.pauses.length})`, result.pauses.length === 3);
+const improvisedSlides = (result.slideMatchResults ?? []).filter(r => r.improvised).length;
+testTrue(`데모세션 즉흥발언 슬라이드 1개 (실제 ${improvisedSlides})`, improvisedSlides === 1);
+const overThreshold = (result.slideTimingData ?? []).filter(s => s.targetSeconds > 0 && (s.durationMs / 1000) > s.targetSeconds * 1.3).length;
+testTrue(`데모세션 목표 30% 초과 슬라이드 1개 (실제 ${overThreshold})`, overThreshold === 1);
 
 // ── 군말 오탐 방지: 대본 단어 제외 ───────────────────────────────────────────
 const scriptBySlideTest = {
