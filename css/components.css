@@ -27,7 +27,7 @@
 
 .btn:focus-visible {
   outline: none;
-  box-shadow: var(--shadow-accent);
+  box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-accent);
 }
 
 .btn-primary {
@@ -95,7 +95,7 @@
   transition: background var(--ease-fast), color var(--ease-fast);
 }
 .btn-icon:hover { background: var(--c-surface); color: var(--c-text-1); }
-.btn-icon:focus-visible { outline: none; box-shadow: var(--shadow-accent); }
+.btn-icon:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-accent); }
 
 /* ━━━ 입력 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 .input-group {

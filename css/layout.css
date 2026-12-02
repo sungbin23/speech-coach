@@ -171,3 +171,9 @@ body.rehearsal-mode .app-main  { margin-top: 0; }
   .nav-link    { padding: var(--sp-2); }
   .nav-logo    { font-size: var(--text-lg); }
 }
+
+@media (max-width: 390px) {
+  .nav-inner   { gap: var(--sp-2); padding: 0 var(--sp-3); }
+  .nav-logo    { font-size: var(--text-md); }
+  .nav-link    { padding: 6px var(--sp-2); font-size: var(--text-xs); }
+}

@@ -83,7 +83,7 @@ function buildHtml({ session, a, sc, title, dateStr, durStr }) {
 
   <!-- 탭 내비게이션 (sticky) -->
   <nav class="report-tabs" aria-label="리포트 섹션" id="report-tabs">
-    <a class="report-tab is-active" href="#sec-overview" data-sec="sec-overview">개요</a>
+    <a class="report-tab is-active" href="#sec-overview" data-sec="sec-overview" aria-current="true">개요</a>
     <a class="report-tab" href="#sec-metrics" data-sec="sec-metrics">지표</a>
     <a class="report-tab" href="#sec-transcript" data-sec="sec-transcript">자막</a>
     <a class="report-tab" href="#sec-compare" data-sec="sec-compare">대본 비교</a>
@@ -761,7 +761,12 @@ function initTabNav() {
   const io = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
-        tabs.forEach(t => t.classList.toggle('is-active', t.dataset.sec === entry.target.id));
+        tabs.forEach(t => {
+          const active = t.dataset.sec === entry.target.id;
+          t.classList.toggle('is-active', active);
+          if (active) t.setAttribute('aria-current', 'true');
+          else t.removeAttribute('aria-current');
+        });
       }
     });
   }, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });

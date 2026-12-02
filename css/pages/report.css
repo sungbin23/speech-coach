@@ -63,6 +63,11 @@
   color: var(--c-accent);
   border-bottom-color: var(--c-accent);
 }
+.report-tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-accent);
+  border-radius: var(--radius-sm);
+}
 
 /* ━━━ 리포트 섹션 공통 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 .report-section {
@@ -835,4 +840,11 @@ mark.transcript-filler {
 @media (max-width: 480px) {
   .report-gauge-wrap { width: 130px; height: 130px; }
   .report-gauge-num  { font-size: var(--text-3xl); }
+}
+
+@media (max-width: 390px) {
+  .report-tab { padding: var(--sp-2) var(--sp-3); font-size: var(--text-xs); }
+  .report-gauge-wrap { width: 110px; height: 110px; }
+  .report-gauge-num  { font-size: var(--text-2xl); }
+  .score-bar-row { grid-template-columns: 60px 1fr 44px; }
 }

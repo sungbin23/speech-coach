@@ -54,6 +54,15 @@
   /* 섹션 페이지 나누기 없음 */
   .report-section { page-break-inside: avoid; break-inside: avoid; }
 
+  /* 히어로·차트·카드가 페이지 경계에서 잘리지 않도록 */
+  .report-hero,
+  .timing-chart-wrap,
+  .history-chart-card,
+  .metric-card { page-break-inside: avoid; break-inside: avoid; }
+
+  /* 섹션 앞에서 새 페이지 시작 허용 (강제 아님) */
+  .report-section { page-break-before: auto; }
+
   /* 링크 URL 표시 안 함 */
   a[href]::after { content: none; }
 

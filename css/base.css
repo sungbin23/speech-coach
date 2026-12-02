@@ -106,6 +106,27 @@ hr {
 .fw-bold     { font-weight: var(--fw-bold); }
 
 /* ── 접근성 유틸리티 ── */
+.skip-to-content {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: 9999;
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transform: translateY(calc(-100% - var(--sp-2)));
+  transition: transform var(--ease-fast);
+}
+.skip-to-content:focus-visible {
+  transform: translateY(0);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 4px #fff;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px; height: 1px;

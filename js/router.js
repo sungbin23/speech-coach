@@ -131,5 +131,10 @@ function updateNavActive(path) {
       ? path === '/'
       : path === route || path.startsWith(route + '/');
     link.classList.toggle('active', isActive);
+    if (isActive) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
   });
 }
