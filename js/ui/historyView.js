@@ -96,7 +96,8 @@ export function renderHistory(container) {
   }
 
   function renderContent(filtered, cfg) {
-    if (filtered.length === 0) return renderEmpty();
+    const hiddenDemoCount = !showDemo ? getAll().filter(s => s.isDemo).length : 0;
+    if (filtered.length === 0) return renderEmpty(hiddenDemoCount);
     if (filtered.length === 1) return `
       <div class="history-hint card">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
@@ -114,7 +115,12 @@ export function renderHistory(container) {
       ${renderSessionList(filtered)}`;
   }
 
-  function renderEmpty() {
+  function renderEmpty(hiddenDemoCount = 0) {
+    const demoNotice = hiddenDemoCount > 0
+      ? `<p class="history-demo-notice">
+           데모 기록 ${hiddenDemoCount}개는 숨겨져 있어요.
+           <button class="btn-link" id="btn-show-demo">표시하기</button>
+         </p>` : '';
     return `
       <div class="empty-state">
         <div class="empty-state-icon">
@@ -127,6 +133,7 @@ export function renderHistory(container) {
         </div>
         <h3 class="empty-state-title">아직 연습 기록이 없어요</h3>
         <p class="empty-state-desc">대본을 선택하고 첫 번째 연습을 시작해 보세요!</p>
+        ${demoNotice}
         <a href="#/scripts" class="btn btn-primary">대본 목록으로</a>
       </div>`;
   }
@@ -254,6 +261,10 @@ export function renderHistory(container) {
     });
     document.getElementById('toggle-demo')?.addEventListener('change', e => {
       showDemo = e.target.checked;
+      render();
+    });
+    document.getElementById('btn-show-demo')?.addEventListener('click', () => {
+      showDemo = true;
       render();
     });
 

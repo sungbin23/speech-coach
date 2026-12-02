@@ -332,11 +332,16 @@ function updateLivePreview(state) {
   if (sumWarn && sumWarnTxt) {
     const diff = totalEstSec - totalSecs;
     if (Math.abs(diff) > 10) {
-      sumWarn.hidden      = false;
-      sumWarnTxt.textContent = diff > 0
-        ? `약 ${formatSeconds(diff)} 초과 예상`
-        : `약 ${formatSeconds(-diff)} 여유`;
-      if (sumEst) sumEst.className = `editor-summary-value${diff > 0 ? ' warn' : ''}`;
+      sumWarn.hidden = false;
+      if (diff > 0) {
+        sumWarn.className      = 'editor-summary-warn editor-summary-warn--over';
+        sumWarnTxt.textContent = `약 ${formatSeconds(diff)} 초과 예상`;
+        if (sumEst) sumEst.className = 'editor-summary-value warn';
+      } else {
+        sumWarn.className      = 'editor-summary-warn editor-summary-warn--under';
+        sumWarnTxt.textContent = `목표보다 약 ${formatSeconds(-diff)} 짧아요`;
+        if (sumEst) sumEst.className = 'editor-summary-value';
+      }
     } else {
       sumWarn.hidden = true;
       if (sumEst) sumEst.className = 'editor-summary-value';

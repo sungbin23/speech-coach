@@ -43,10 +43,11 @@
 
 /* ── 메인 영역 ── */
 .rehearsal-main {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: var(--sp-6);
-  padding: var(--sp-8) var(--sp-8) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-4);
+  padding: var(--sp-6) var(--sp-8) var(--sp-4);
   overflow: hidden;
 }
 

@@ -114,8 +114,9 @@ export function compareSlide(scriptText, spokenText) {
     return { script: sent, status, sim, matchedSpan: span };
   });
 
-  // 모든 문장 처리 후 남은 단어 + 창 앞 미소비 단어 = 즉흥 발언 후보
-  const improvisedWords = [...skippedWords, ...allSpokenWords.slice(position)];
+  // 모든 매칭 후 남은 단어 = 즉흥 발언 후보 (trailing only, 보수적)
+  const trailingWords    = allSpokenWords.slice(position);
+  const improvisedWords  = [...skippedWords, ...trailingWords];
 
   // 일치=1.0, 바꿔말함=0.6, 누락=0으로 가중 평균
   const matchScore = sentences.reduce((sum, r) => {
@@ -125,9 +126,9 @@ export function compareSlide(scriptText, spokenText) {
   }, 0);
   const matchRate = sentences.length > 0 ? matchScore / sentences.length : 0;
 
-  // 즉흥 발언 감지: 미소비 발화 음절이 10음절을 초과하면 즉흥 발언 존재
-  const improvisedSyls = countSyllables(improvisedWords.join(' '));
-  const improvised     = improvisedSyls > 10;
+  // 즉흥 발언 감지: 마지막 매칭 이후 남은 단어가 5어절 이상일 때만 감지
+  // (scattered skip words는 제외 — 연속된 trailing block만 카운트)
+  const improvised = trailingWords.length >= 5;
 
   return { sentences, matchRate, improvised, improvisedWords };
 }

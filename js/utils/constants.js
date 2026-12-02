@@ -70,7 +70,7 @@ export const EST_FILLER_MAX_MS  = 1500;
 export const EST_FILLER_RMS_MULT = 1.8;
 
 // ─── localStorage ─────────────────────────────────────────────────────────────
-export const STORAGE_VERSION = 1;
+export const STORAGE_VERSION = 2;
 export const STORAGE_KEYS = {
   SCRIPTS:  'speechcoach_scripts',
   SESSIONS: 'speechcoach_sessions',

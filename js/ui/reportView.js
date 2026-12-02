@@ -45,7 +45,7 @@ export function renderReport(container, params) {
   const dateStr = new Date(session.startedAt).toLocaleDateString('ko-KR', { year:'numeric', month:'long', day:'numeric' });
   const durStr  = formatDuration(session.durationMs);
 
-  container.innerHTML = buildHtml({ session, a, sc, title, dateStr, durStr });
+  container.innerHTML = buildHtml({ session, a, sc, title, dateStr, durStr, isDemo: session.isDemo ?? false });
 
   // 차트·인터랙션 초기화 (다음 프레임: DOM 완성 후)
   requestAnimationFrame(() => {
@@ -62,8 +62,7 @@ export function renderReport(container, params) {
 
 // ── HTML 빌드 ─────────────────────────────────────────────────────────────────
 
-function buildHtml({ session, a, sc, title, dateStr, durStr }) {
-  const isDemo  = session.isDemo ?? false;
+function buildHtml({ session, a, sc, title, dateStr, durStr, isDemo }) {
   const verdict = getVerdict(sc.total);
   const totalPauseSec = (a.pauses ?? []).reduce((s, p) => s + (p.endMs - p.startMs), 0) / 1000;
   const omitCount  = countSentencesByStatus(a.slideMatchResults, 'omit');
@@ -160,7 +159,7 @@ function buildHtml({ session, a, sc, title, dateStr, durStr }) {
     <h2 class="report-section-title">세부 지표</h2>
     <div class="metrics-grid">
       ${buildSpeedCard(a.spm, sc.speed)}
-      ${buildFillerCard(a.fillers, sc.filler, a.speakMinutes, a.estimatedFillerCount, session.settingsSnapshot?.estimatedFiller)}
+      ${buildFillerCard(a.fillers, sc.filler, a.speakMinutes, isDemo ? 0 : a.estimatedFillerCount, session.settingsSnapshot?.estimatedFiller)}
       ${buildPauseCard(a.pauses, sc.pause, totalPauseSec)}
       ${buildScriptCard(a.overallMatchRate, sc.scriptMatch, omitCount, paraCount)}
       ${buildTimingCard(a.slideTimingData, sc.timing, session.durationMs)}
@@ -435,6 +434,27 @@ function buildTimingCard(slideTimings, score, durationMs) {
   const actual = Math.round(durationMs / 1000);
   const diff   = actual - totalTarget;
   const diffStr = diff >= 0 ? `+${diff}초` : `${diff}초`;
+
+  // 목표 대비 가장 많이 벗어난 슬라이드 1-2개 계산
+  const worstSlides = (slideTimings ?? [])
+    .map((t, i) => {
+      const target = t.targetSeconds ?? 0;
+      if (!target) return null;
+      const a    = Math.round((t.durationMs ?? 0) / 1000);
+      const pct  = Math.round((a / target - 1) * 100);
+      return { idx: i, actual: a, target, pct };
+    })
+    .filter(Boolean)
+    .sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))
+    .slice(0, 2);
+
+  const worstHtml = worstSlides.length
+    ? worstSlides.map(w => {
+        const sign = w.pct > 0 ? '+' : '';
+        return `<span class="mc-timing-slide">슬라이드 ${w.idx + 1}: 목표 대비 <strong>${sign}${w.pct}%</strong> (${w.actual}초 / ${w.target}초)</span>`;
+      }).join('')
+    : '';
+
   return `
     <div class="metric-card-full" id="metric-timing">
       <div class="mc-header">
@@ -445,6 +465,7 @@ function buildTimingCard(slideTimings, score, durationMs) {
       <div class="mc-body">
         <p class="mc-value">${formatSeconds(actual)} <span class="mc-secondary">/ 목표 ${formatSeconds(totalTarget)}</span></p>
         <p class="mc-desc">목표 대비 <strong>${diffStr}</strong></p>
+        ${worstHtml ? `<div class="mc-timing-slides">${worstHtml}</div>` : ''}
       </div>
     </div>`;
 }
@@ -571,13 +592,15 @@ function buildScriptCompare(slideMatchResults, transcript, snap) {
         </div>`;
     }).join('');
 
+    const improvText = (res.improvisedWords ?? []).join(' ').trim();
     const improv = res.improvised
       ? `<div class="compare-improv">
           <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
                fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
           </svg>
-          <span>이 슬라이드에 즉흥 발언이 감지됐어요</span>
+          <span>즉흥 발언 감지</span>
+          ${improvText ? `<blockquote class="compare-improv-quote">"${escapeHtml(improvText.slice(0, 100))}${improvText.length > 100 ? '…' : ''}"</blockquote>` : ''}
         </div>` : '';
 
     return `
@@ -657,32 +680,43 @@ function initTimingChart(slideTimingData, slides) {
     return a / targets[i] > 1.3 ? warn : accent;
   });
 
+  // 커스텀 플러그인: 각 막대 행에 목표 위치 세로선 직접 그리기
+  const targetLinePlugin = {
+    id: 'targetLine',
+    afterDatasetsDraw(chart) {
+      const { ctx, scales: { y: yScale, x: xScale } } = chart;
+      const targetData = chart._targetData;
+      if (!targetData?.length) return;
+      const warnColor = getTokenColor('--c-warning');
+      ctx.save();
+      targetData.forEach((target, i) => {
+        if (!target) return;
+        const x       = xScale.getPixelForValue(target);
+        const yCenter = yScale.getPixelForValue(i);
+        ctx.beginPath();
+        ctx.moveTo(x, yCenter - 14);
+        ctx.lineTo(x, yCenter + 14);
+        ctx.strokeStyle = warnColor;
+        ctx.lineWidth   = 2.5;
+        ctx.stroke();
+      });
+      ctx.restore();
+    },
+  };
+
   if (timingChart) timingChart.destroy();
   timingChart = new Chart(canvas.getContext('2d'), {
     type: 'bar',
+    plugins: [targetLinePlugin],
     data: {
       labels,
-      datasets: [
-        {
-          label: '실제 (초)',
-          data:  actuals,
-          backgroundColor: barColors,
-          borderRadius: 4,
-          barThickness: 22,
-        },
-        {
-          label: '목표 (초)',
-          data:  targets,
-          backgroundColor: 'transparent',
-          borderColor: warn,
-          // 오른쪽 border만 그려 슬라이드마다 독립된 세로 마커로 표시
-          // (line 타입은 슬라이드끼리 지그재그로 이어지므로 bar로 대체)
-          borderWidth: { left: 0, top: 0, bottom: 0, right: 3 },
-          borderSkipped: false,
-          borderRadius: 0,
-          order: 0,
-        },
-      ],
+      datasets: [{
+        label: '실제 (초)',
+        data:  actuals,
+        backgroundColor: barColors,
+        borderRadius: 4,
+        barThickness: 22,
+      }],
     },
     options: {
       indexAxis: 'y',
@@ -690,12 +724,15 @@ function initTimingChart(slideTimingData, slides) {
       maintainAspectRatio: false,
       animation: { duration: 600 },
       plugins: {
-        legend: {
-          labels: { color: text3, font: { size: 12 }, boxWidth: 12 },
-        },
+        legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (ctx) => ` ${ctx.formattedValue}초`,
+            label: (ctx) => {
+              const target = targets[ctx.dataIndex];
+              return target
+                ? ` 실제 ${ctx.formattedValue}초 / 목표 ${target}초`
+                : ` 실제 ${ctx.formattedValue}초`;
+            },
           },
         },
       },
@@ -711,6 +748,7 @@ function initTimingChart(slideTimingData, slides) {
       },
     },
   });
+  timingChart._targetData = targets;
 
   // 캔버스 높이 슬라이드 수에 맞게
   canvas.parentElement.style.height = `${Math.max(200, slideTimingData.length * 52 + 60)}px`;

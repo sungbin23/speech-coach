@@ -63,7 +63,6 @@ export function renderOnboarding(container) {
           </svg>
           데모로 체험하기
         </a>
-        <a href="#/scripts" class="btn btn-ghost" id="onboarding-skip">건너뛰기</a>
       </div>
     </div>
   `;
@@ -75,11 +74,6 @@ export function renderOnboarding(container) {
 
   // 데모 체험하기도 플래그 세팅
   document.getElementById('onboarding-demo')?.addEventListener('click', () => {
-    settings.set({ hasSeenOnboarding: true });
-  });
-
-  // 건너뛰기도 플래그 세팅
-  document.getElementById('onboarding-skip')?.addEventListener('click', () => {
     settings.set({ hasSeenOnboarding: true });
   });
 }

@@ -11,6 +11,10 @@ import {
   FILLER_INSTANT, FILLER_HABIT,
 } from '../utils/constants.js';
 
+const svgMoon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+const svgSun  = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+const svgMonitor = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
+
 export function renderSettings(container) {
   document.body.classList.remove('rehearsal-mode');
   buildUI(container);
@@ -34,9 +38,9 @@ function buildUI(container) {
         <section class="settings-section">
           <h2 class="settings-section-title">외관</h2>
           <div class="theme-options" role="radiogroup" aria-label="테마 선택">
-            ${renderThemeOption('dark',   '다크',   '🌙', cfg.theme)}
-            ${renderThemeOption('light',  '라이트', '☀️', cfg.theme)}
-            ${renderThemeOption('system', '시스템', '💻', cfg.theme)}
+            ${renderThemeOption('dark',   '다크',   svgMoon,     cfg.theme)}
+            ${renderThemeOption('light',  '라이트', svgSun,      cfg.theme)}
+            ${renderThemeOption('system', '시스템', svgMonitor,  cfg.theme)}
           </div>
         </section>
 
@@ -71,7 +75,7 @@ function buildUI(container) {
           <h2 class="settings-section-title">군말 목록</h2>
 
           <div class="filler-group">
-            <p class="filler-group-title">순간 군말 (어·음 등)</p>
+            <p class="filler-group-title">군말 (어·음 등)</p>
             <div class="filler-tags" id="filler-instant">
               ${cfg.fillers.instant.map(f => renderFillerTag(f, 'instant')).join('')}
             </div>
@@ -185,15 +189,27 @@ function bindSettingsEvents(container) {
     });
   });
 
-  // 속도 슬라이더
+  // 속도 슬라이더 (서로 밀어내기: 간격 최소 20)
   document.getElementById('spm-min')?.addEventListener('input', e => {
-    const v = Number(e.target.value);
+    let v = Number(e.target.value);
+    const maxSlider = document.getElementById('spm-max');
+    const maxV = Number(maxSlider.value);
+    if (v >= maxV) {
+      v = maxV - 20;
+      e.target.value = v;
+    }
     document.getElementById('spm-min-val').textContent = v;
     settings.set({ speed: { ...settings.get().speed, minSpm: v } });
     showHint('speed-hint');
   });
   document.getElementById('spm-max')?.addEventListener('input', e => {
-    const v = Number(e.target.value);
+    let v = Number(e.target.value);
+    const minSlider = document.getElementById('spm-min');
+    const minV = Number(minSlider.value);
+    if (v <= minV) {
+      v = minV + 20;
+      e.target.value = v;
+    }
     document.getElementById('spm-max-val').textContent = v;
     settings.set({ speed: { ...settings.get().speed, maxSpm: v } });
     showHint('speed-hint');
@@ -300,7 +316,7 @@ function bindSettingsEvents(container) {
       speed:           { minSpm: SPEED_SPM_MIN, maxSpm: SPEED_SPM_MAX },
       pause:           { thresholdMs: PAUSE_THRESHOLD_MS },
       fillers:         { instant: [...FILLER_INSTANT], habit: [...FILLER_HABIT], custom: [] },
-      estimatedFiller: { enabled: true },
+      estimatedFiller: { enabled: false },
     });
     showToast('설정이 기본값으로 되돌아갔어요.', 'success');
     buildUI(container);

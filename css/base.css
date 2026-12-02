@@ -25,6 +25,8 @@ body {
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* ── 타이포그래피 ── */
@@ -148,12 +150,13 @@ hr {
 /* ── 인라인 코드 칩 ── */
 code {
   display: inline-block;
+  vertical-align: middle;
   background: var(--c-surface-raised);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-sm);
-  padding: 0 var(--sp-2);
+  padding: 0.1em var(--sp-2);
   font-family: 'SFMono-Regular', 'Consolas', 'Liberation Mono', monospace;
   font-size: 0.875em;
   color: var(--c-accent);
-  line-height: 1.6;
+  line-height: 1.4;
 }

@@ -21,6 +21,14 @@ export function navigate(path) {
   window.location.hash = path.startsWith('#') ? path : '#' + path;
 }
 
+/** 같은 경로여도 강제 재렌더 (hashchange가 발생하지 않는 경우 사용) */
+export function refreshRoute() {
+  const hash = window.location.hash || '#/';
+  const path = hash.startsWith('#') ? hash.slice(1) : hash;
+  const main = document.getElementById('app-main');
+  if (main) renderRoute(hash, path, main);
+}
+
 /** 라우터 시작 — DOMContentLoaded 이후에 호출 */
 export function startRouter() {
   window.addEventListener('hashchange', handleRoute);

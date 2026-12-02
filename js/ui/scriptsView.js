@@ -3,7 +3,7 @@
  */
 
 import { scripts, sessions, generateId } from '../store.js';
-import { navigate }                       from '../router.js';
+import { navigate, refreshRoute }         from '../router.js';
 import { escapeHtml, formatSeconds }      from '../utils/korean.js';
 import { showToast }                      from './toast.js';
 import { showConfirm }                    from './modal.js';
@@ -309,8 +309,8 @@ document.addEventListener('click', async e => {
     const sample = await res.json();
     const now    = Date.now();
     scripts.save({ ...sample, id: generateId('scr'), createdAt: now, updatedAt: now });
-    // Re-render by navigating to the scripts page
-    navigate('/scripts');
+    // 같은 경로에서도 목록을 갱신하기 위해 강제 재렌더
+    refreshRoute();
     showToast('샘플 대본을 불러왔어요', 'success');
   } catch {
     showToast('샘플 대본을 불러오지 못했어요', 'error');

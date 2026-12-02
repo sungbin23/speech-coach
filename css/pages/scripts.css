@@ -151,6 +151,9 @@
   font-size: var(--text-xs);
   margin-left: auto;
 }
+.editor-summary-warn--under {
+  color: var(--c-text-3);
+}
 
 /* 모바일 탭 (데스크톱에서는 숨김) */
 .editor-tabs {
@@ -221,9 +224,10 @@
 .editor-textarea {
   min-height: 400px;
   resize: vertical;
-  font-size: var(--text-sm);
-  line-height: var(--lh-loose);
-  font-family: 'SFMono-Regular', 'Consolas', 'Liberation Mono', monospace;
+  font-size: 1rem;
+  line-height: 1.8;
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+               'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
 }
 
 /* 목표 시간 행 */

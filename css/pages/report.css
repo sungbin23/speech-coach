@@ -44,6 +44,8 @@
   margin: 0 calc(-1 * var(--container-px));
   padding: 0 var(--container-px);
   margin-bottom: var(--sp-6);
+  /* 넘침 방지: 탭 자체만 스크롤, 페이지 전체는 overflow 없음 */
+  max-width: calc(100% + var(--container-px) * 2);
 }
 .report-tabs::-webkit-scrollbar { display: none; }
 
@@ -323,6 +325,8 @@
 .metrics-grid .metric-card-full:nth-child(5) {
   grid-column: span 3;
 }
+
+.metrics-grid { align-items: start; }
 
 .metric-card-full {
   background: var(--c-surface);
@@ -742,11 +746,40 @@ mark.transcript-filler {
 
 .compare-improv {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-5);
   font-size: var(--text-xs);
   color: var(--c-accent);
+}
+
+.compare-improv-quote {
+  display: block;
+  width: 100%;
+  margin-top: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-accent-muted);
+  border-left: 3px solid var(--c-accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--c-text-1);
+  font-style: italic;
+  font-size: var(--text-xs);
+  line-height: var(--lh-normal);
+  quotes: none;
+}
+
+/* ━━━ 타이밍 카드 슬라이드 목록 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.mc-timing-slides {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+}
+
+.mc-timing-slide {
+  font-size: var(--text-xs);
+  color: var(--c-text-3);
 }
 
 /* ━━━ 슬라이드 타이밍 차트 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
@@ -843,8 +876,33 @@ mark.transcript-filler {
 }
 
 @media (max-width: 390px) {
+  /* 탭 오버플로 방지 */
+  .report-tabs {
+    margin-left: 0;
+    margin-right: 0;
+  }
   .report-tab { padding: var(--sp-2) var(--sp-3); font-size: var(--text-xs); }
   .report-gauge-wrap { width: 110px; height: 110px; }
   .report-gauge-num  { font-size: var(--text-2xl); }
-  .score-bar-row { grid-template-columns: 60px 1fr 44px; }
+
+  /* 점수 바 라벨: 막대 위 별도 줄로 (라벨 68px > 60px 겹침 해결) */
+  .score-bar-row {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    gap: var(--sp-1) var(--sp-2);
+  }
+  .score-bar-label {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    font-size: var(--text-xs);
+  }
+  .score-bar-track {
+    grid-column: 1 / 2;
+    grid-row: 2;
+  }
+  .score-bar-val {
+    grid-column: 2 / 3;
+    grid-row: 2;
+    text-align: right;
+  }
 }

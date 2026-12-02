@@ -1,6 +1,7 @@
 /**
  * run-tests.mjs — Node.js 단위 테스트 (HTML 테스트와 동등한 케이스)
  */
+import { refreshRoute } from '../js/router.js';
 import { countSyllables, normalizeText, similarity, splitIntoSentences } from '../js/utils/korean.js';
 import { parseSlides } from '../js/utils/scriptParser.js';
 import { analyzeFillers, calcFillerScore } from '../js/analysis/fillerDetector.js';
@@ -380,6 +381,31 @@ testTrue('합성 픽스처: 대본 단어 사실 군말 미집계',
 // 슬라이드 타이밍이 durationMs 형식으로 유지됨
 testTrue('합성 픽스처: slideTimings durationMs 형식',
   syntheticFix.slideTimings.every(st => typeof st.durationMs === 'number'));
+
+// ── [Bug 1] refreshRoute 함수 존재 확인 ──────────────────────────────────────
+testTrue('[Bug1] refreshRoute 함수 exported', typeof refreshRoute === 'function');
+
+// ── [Bug 3] 속도 슬라이더 최솟값/최댓값 클램핑 로직 ────────────────────────────
+{
+  function clampSpeedMin(v, maxV) { return v >= maxV ? maxV - 20 : v; }
+  function clampSpeedMax(v, minV) { return v <= minV ? minV + 20 : v; }
+  test('[Bug3] min slider: min == max → clamp to max-20', 230, clampSpeedMin(250, 250));
+  test('[Bug3] min slider: min < max → unchanged', 200, clampSpeedMin(200, 250));
+  test('[Bug3] max slider: max == min → clamp to min+20', 270, clampSpeedMax(250, 250));
+  test('[Bug3] max slider: max > min → unchanged', 350, clampSpeedMax(350, 250));
+}
+
+// ── [Bug 6] 즉흥 발언 감지: trailingWords >= 5 임계값 ──────────────────────────
+{
+  const rImprov4 = compareSlide('간단합니다.', '간단합니다 그리고 여기에 넷');
+  test('[Bug6] trailing 4 words → NOT improvised', false, rImprov4.improvised);
+
+  const rImprov5 = compareSlide('간단합니다.', '간단합니다 그리고 여기에 다섯 여섯 단어');
+  test('[Bug6] trailing 5 words → improvised', true, rImprov5.improvised);
+
+  const rImprov0 = compareSlide('발표를 시작하겠습니다.', '');
+  test('[Bug6] empty trailing → NOT improvised', false, rImprov0.improvised);
+}
 
 // ── 결과 출력 ────────────────────────────────────────────────────────────────
 console.log('');

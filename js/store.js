@@ -38,7 +38,7 @@ const DEFAULT_SETTINGS = {
     custom:  [],
   },
   noiseBaseline: null,
-  estimatedFiller: { enabled: true },
+  estimatedFiller: { enabled: false },
 };
 
 // ─── 내부 헬퍼 ─────────────────────────────────────────────────────────────────
@@ -65,10 +65,16 @@ function writeRaw(key, data) {
   }
 }
 
-/** 버전 마이그레이션 — 향후 스키마 변경 시 여기에 추가 */
+/** 버전 마이그레이션 */
 function migrate(data, fallback) {
   if (!data || typeof data.version !== 'number') return fallback;
-  // 예시: if (data.version < 2) { data = migrateV1toV2(data); }
+  // v1 → v2: estimatedFiller 기본값이 true→false로 변경, 기존 사용자도 false로 초기화
+  if (data.version < 2) {
+    if (data.estimatedFiller !== undefined) {
+      data.estimatedFiller = { enabled: false };
+    }
+    data.version = 2;
+  }
   return data;
 }
 

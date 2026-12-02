@@ -59,8 +59,11 @@ export async function renderRehearsal(container, params) {
           </svg>
         </div>
         <h3 class="empty-state-title">Chrome에서만 사용할 수 있어요</h3>
-        <p class="empty-state-desc">음성 인식은 Chrome 브라우저에서만 지원됩니다.</p>
-        <a href="#/scripts" class="btn btn-primary">돌아가기</a>
+        <p class="empty-state-desc">음성 인식은 Chrome 브라우저에서만 지원됩니다.<br>Chrome으로 접속해 주세요.</p>
+        <div class="mic-error-actions">
+          <a href="#/demo" class="btn btn-secondary">데모로 체험하기</a>
+          <a href="#/scripts" class="btn btn-primary">돌아가기</a>
+        </div>
       </div></div>`;
     return;
   }
@@ -618,9 +621,12 @@ export async function renderRehearsal(container, params) {
         </div>
         <h3 class="empty-state-title">${msg === 'mic-denied' ? '마이크 권한이 없어요' : '마이크를 찾을 수 없어요'}</h3>
         <p class="empty-state-desc">${msg === 'mic-denied'
-          ? '브라우저 주소창 왼쪽의 자물쇠 아이콘에서 마이크 권한을 허용해 주세요.'
+          ? 'Chrome 주소창 왼쪽 🔒 아이콘 → <strong>마이크</strong> → <strong>허용</strong>으로 변경 후 새로고침해 주세요.'
           : '마이크가 연결되어 있는지 확인해 주세요.'}</p>
-        <a href="#/scripts" class="btn btn-primary">돌아가기</a>
+        <div class="mic-error-actions">
+          <a href="#/demo" class="btn btn-secondary">데모로 체험하기</a>
+          <a href="#/scripts" class="btn btn-primary">돌아가기</a>
+        </div>
       </div></div>`;
   };
 
