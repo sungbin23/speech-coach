@@ -342,6 +342,44 @@ testTrue('실측 2차 수정: 군말 total === instants+habits 합',
   testTrue('[정확도8] improvisedWords 반환', Array.isArray(rSeq.improvisedWords));
 }
 
+// ── 실측 3차 회귀 테스트 (외부 리뷰 반영 후) ─────────────────────────────────
+const realTest3 = JSON.parse(readFileSync('./tests/fixtures/real-test-3.json', 'utf-8'));
+const snap3 = { content: sampleScript.content, slides: sampleScript.slides };
+
+const result3 = analyzeSession(
+  { durationMs: realTest3.durationMs, segments: realTest3.segments,
+    volumeFrames: realTest3.volumeFrames, noiseBaseline: realTest3.noiseBaseline,
+    slideTimings: realTest3.slideTimings },
+  snap3
+);
+
+// 슬라이드 5개 모두 세그먼트가 정상 배정되어 있어야 함
+const slideCoverage3 = new Set(
+  realTest3.segments.filter(s => s.isFinal).map(s => s.slideIndex)
+);
+testTrue('실측 3차: 5슬라이드 전부 세그먼트 존재',
+  [0,1,2,3,4].every(i => slideCoverage3.has(i)));
+
+// 대본 충실도 2차보다 높아야 함 (슬라이드 오배정 수정 효과)
+testTrue(`실측 3차: 충실도 ≥ 수정된 2차 충실도 (${Math.round(fixedResult.overallMatchRate*100)}% → ${Math.round(result3.overallMatchRate*100)}%)`,
+  result3.overallMatchRate >= fixedResult.overallMatchRate);
+
+// SPM이 합리적 범위 내
+testTrue(`실측 3차: SPM 100-500 (실제 ${result3.spm})`,
+  result3.spm >= 100 && result3.spm <= 500);
+
+// 군말 total === instants+habits 합 (항상 일치해야 함)
+testTrue('실측 3차: 군말 total === instants+habits 합',
+  result3.fillers.total === sumObj(result3.fillers.instants) + sumObj(result3.fillers.habits));
+
+// '사실'은 대본에 있으므로 군말로 집계되지 않아야 함
+testTrue('실측 3차: 대본 단어 사실 군말 미집계',
+  !(result3.fillers.habits?.['사실'] > 0));
+
+// 슬라이드 타이밍이 durationMs 형식으로 유지됨
+testTrue('실측 3차: slideTimings durationMs 형식',
+  realTest3.slideTimings.every(st => typeof st.durationMs === 'number'));
+
 // ── 결과 출력 ────────────────────────────────────────────────────────────────
 console.log('');
 console.log(`결과: ${pass}/${pass + fail} 통과${fail > 0 ? ` (${fail}개 실패)` : ' (전체 통과)'}`);
@@ -349,5 +387,6 @@ console.log(`데모세션 → 총점: ${result.scores.total} | 군말: ${result.
 console.log(`코칭: ${result.coaching.map(c => c.area + '(' + c.priority + ')').join(', ')}`);
 console.log(`성능: compareSlide(10문장) = ${elapsed}ms`);
 console.log(`실측2차 → 버그 충실도: ${Math.round(buggedResult.overallMatchRate*100)}% | 수정 충실도: ${Math.round(fixedResult.overallMatchRate*100)}% | 수정 SPM: ${fixedResult.spm}`);
+console.log(`실측3차 → 충실도: ${Math.round(result3.overallMatchRate*100)}% | 군말: ${result3.fillers.total}회 | SPM: ${result3.spm}`);
 
 process.exit(fail > 0 ? 1 : 0);

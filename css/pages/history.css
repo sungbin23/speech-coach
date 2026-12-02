@@ -11,19 +11,49 @@
   flex-wrap: wrap;
 }
 
-.history-filter .input {
-  max-width: 220px;
+.history-filter-select { max-width: 220px; }
+
+.history-demo-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.history-demo-toggle input[type="checkbox"] {
+  accent-color: var(--c-accent);
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+}
+
+/* ── 1회만 연습했을 때 힌트 ── */
+.history-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  color: var(--c-text-2);
+  font-size: var(--text-sm);
+  margin-bottom: var(--sp-6);
 }
 
 /* ── 추이 그래프 카드 ── */
 .history-chart-card {
   margin-bottom: var(--sp-8);
+  padding: var(--sp-5);
 }
 
-.history-chart-card .card-header {
+.history-chart-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-4);
 }
 
 .history-chart-title {
@@ -32,10 +62,47 @@
   color: var(--c-text-1);
 }
 
+.metric-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.chip {
+  padding: 4px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+  background: transparent;
+  cursor: pointer;
+  transition: border-color var(--ease-fast), background var(--ease-fast), color var(--ease-fast);
+}
+
+.chip:hover { border-color: var(--c-accent); color: var(--c-accent); }
+
+.chip-active {
+  border-color: var(--c-accent);
+  background: var(--c-accent-muted);
+  color: var(--c-accent);
+  font-weight: var(--fw-medium);
+}
+
 .history-chart-wrap {
   position: relative;
   height: 220px;
 }
+
+/* ── 비교 문구 ── */
+.history-delta {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border-subtle);
+  font-size: var(--text-sm);
+}
+
+.delta-good    { color: var(--c-success); }
+.delta-neutral { color: var(--c-text-2); }
 
 /* ── 세션 목록 ── */
 .session-list {
@@ -47,12 +114,21 @@
 .session-card {
   display: flex;
   align-items: center;
-  gap: var(--sp-5);
-  padding: var(--sp-4) var(--sp-6);
-  cursor: pointer;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
 }
 
 .session-card:hover { border-color: var(--c-accent); }
+
+.session-card-link {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
 
 .session-score {
   flex-shrink: 0;
@@ -68,9 +144,18 @@
   justify-content: center;
 }
 
+.session-score--empty {
+  background: var(--c-surface-raised);
+  color: var(--c-text-3);
+  font-size: var(--text-md);
+}
+
 .session-info { flex: 1; min-width: 0; }
 
 .session-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
   font-size: var(--text-md);
   font-weight: var(--fw-semibold);
   color: var(--c-text-1);
@@ -88,9 +173,20 @@
   flex-wrap: wrap;
 }
 
-.session-delta-positive { color: var(--c-success); }
-.session-delta-negative { color: var(--c-danger); }
+.session-delete-btn {
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity var(--ease-fast);
+  color: var(--c-text-3);
+}
+
+.session-card:hover .session-delete-btn,
+.session-delete-btn:focus { opacity: 1; }
+
+.session-delete-btn:hover { color: var(--c-danger); }
 
 @media (max-width: 600px) {
-  .session-card { flex-wrap: wrap; }
+  .history-chart-header { flex-direction: column; align-items: flex-start; }
+  .session-card { flex-wrap: wrap; gap: var(--sp-2); }
+  .session-delete-btn { opacity: 1; }
 }

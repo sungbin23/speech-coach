@@ -377,16 +377,18 @@ export async function renderRehearsal(container, params) {
     // [치명5] 사용자 설정 읽기 및 analyzeSession에 전달
     const userSettings  = appSettings.get();
     const settingsSnapshot = {
-      speed:   userSettings.speed,
-      pause:   userSettings.pause,
-      fillers: userSettings.fillers,
+      speed:           userSettings.speed,
+      pause:           userSettings.pause,
+      fillers:         userSettings.fillers,
+      estimatedFiller: userSettings.estimatedFiller,
     };
     const analysisSettings = {
-      minSpm:          settingsSnapshot.speed.minSpm,
-      maxSpm:          settingsSnapshot.speed.maxSpm,
-      pauseThresholdMs: settingsSnapshot.pause.thresholdMs,
-      fillerInstant:   [...settingsSnapshot.fillers.instant, ...(settingsSnapshot.fillers.custom ?? [])],
-      fillerHabit:     settingsSnapshot.fillers.habit,
+      minSpm:                  settingsSnapshot.speed.minSpm,
+      maxSpm:                  settingsSnapshot.speed.maxSpm,
+      pauseThresholdMs:        settingsSnapshot.pause.thresholdMs,
+      fillerInstant:           [...settingsSnapshot.fillers.instant, ...(settingsSnapshot.fillers.custom ?? [])],
+      fillerHabit:             settingsSnapshot.fillers.habit,
+      estimatedFillerEnabled:  settingsSnapshot.estimatedFiller?.enabled !== false,
     };
 
     const analysis   = analyzeSession(rawSession, scriptSnapshot, analysisSettings);

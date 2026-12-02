@@ -55,6 +55,20 @@ export const NOISE_MEASURE_SECONDS = 2;
 /** 실시간 피드백 칩 표시 시간 (ms) */
 export const FEEDBACK_CHIP_DURATION_MS = 3000;
 
+// ─── 추정 군말 (소리 기반, 실험 기능) ────────────────────────────────────────
+/**
+ * 목소리 에너지는 있는데 인식 글자가 늘지 않은 구간의 최소 지속 시간 (ms).
+ * 이보다 짧으면 단어 사이 자연스러운 숨 고름으로 간주.
+ */
+export const EST_FILLER_MIN_MS  = 400;
+/**
+ * 추정 군말로 판정하는 최대 지속 시간 (ms).
+ * 이보다 길면 의도적인 멈춤(pause)으로 간주해 군말로 세지 않고 초기화.
+ */
+export const EST_FILLER_MAX_MS  = 1500;
+/** 목소리 에너지 판단 시 소음 기준선에 곱하는 여유 배율 */
+export const EST_FILLER_RMS_MULT = 1.8;
+
 // ─── localStorage ─────────────────────────────────────────────────────────────
 export const STORAGE_VERSION = 1;
 export const STORAGE_KEYS = {

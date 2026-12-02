@@ -160,7 +160,7 @@ function buildHtml({ session, a, sc, title, dateStr, durStr }) {
     <h2 class="report-section-title">세부 지표</h2>
     <div class="metrics-grid">
       ${buildSpeedCard(a.spm, sc.speed)}
-      ${buildFillerCard(a.fillers, sc.filler, a.speakMinutes)}
+      ${buildFillerCard(a.fillers, sc.filler, a.speakMinutes, a.estimatedFillerCount, session.settingsSnapshot?.estimatedFiller)}
       ${buildPauseCard(a.pauses, sc.pause, totalPauseSec)}
       ${buildScriptCard(a.overallMatchRate, sc.scriptMatch, omitCount, paraCount)}
       ${buildTimingCard(a.slideTimingData, sc.timing, session.durationMs)}
@@ -360,11 +360,12 @@ function buildSpeedCard(spm, score) {
     </div>`;
 }
 
-function buildFillerCard(fillers, score, speakMinutes) {
+function buildFillerCard(fillers, score, speakMinutes, estimatedFillerCount, estSetting) {
   if (!fillers) return '';
-  const perMin  = speakMinutes > 0 ? (fillers.total / speakMinutes).toFixed(1) : '—';
-  const instAll = sortObjAll(fillers.instants ?? {});
-  const habAll  = sortObjAll(fillers.habits   ?? {});
+  const perMin   = speakMinutes > 0 ? (fillers.total / speakMinutes).toFixed(1) : '—';
+  const instAll  = sortObjAll(fillers.instants ?? {});
+  const habAll   = sortObjAll(fillers.habits   ?? {});
+  const showEst  = estSetting?.enabled !== false && estimatedFillerCount > 0;
   return `
     <div class="metric-card-full" id="metric-filler">
       <div class="mc-header">
@@ -383,6 +384,14 @@ function buildFillerCard(fillers, score, speakMinutes) {
           <span class="filler-group-label">습관어</span>
           ${habAll.map(([w,c]) => `<span class="filler-chip filler-habit">${escapeHtml(w)} <strong>${c}</strong></span>`).join('')}
         </div>` : ''}
+        ${showEst ? `<p class="mc-estimated-filler">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          추정 군말 ${estimatedFillerCount}회 <span class="mc-exp-label">(실험 기능)</span>
+        </p>` : ''}
       </div>
     </div>`;
 }

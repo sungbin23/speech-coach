@@ -38,6 +38,7 @@ const DEFAULT_SETTINGS = {
     custom:  [],
   },
   noiseBaseline: null,
+  estimatedFiller: { enabled: true },
 };
 
 // ─── 내부 헬퍼 ─────────────────────────────────────────────────────────────────

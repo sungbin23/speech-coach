@@ -11,6 +11,7 @@ import { detectPausesFromVolume }   from './pauseDetector.js';
 import { compareSlide }             from './scriptMatcher.js';
 import { calcTotalScore }           from './scorer.js';
 import { generateCoaching }         from './coachingEngine.js';
+import { estimateFillerCount }      from './estimatedFillerDetector.js';
 
 /**
  * 세션 전체 분석 실행
@@ -110,6 +111,12 @@ export function analyzeSession(rawSession, scriptSnapshot, settings = {}) {
     slideTimingData,
   });
 
+  // ── 9. 추정 군말 (실험, 설정으로 비활성화 가능) ─────────────────────────────
+  const estEnabled = settings.estimatedFillerEnabled !== false; // default true
+  const estimatedFillerCount = estEnabled
+    ? estimateFillerCount(finalSegments, volumeFrames, noiseBaseline)
+    : 0;
+
   return {
     scores,
     spm,
@@ -121,5 +128,6 @@ export function analyzeSession(rawSession, scriptSnapshot, settings = {}) {
     slideTimingData,
     coaching,
     speakMinutes,
+    estimatedFillerCount,
   };
 }
