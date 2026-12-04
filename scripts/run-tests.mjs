@@ -431,6 +431,26 @@ testTrue(`데모 추이 점수 상승: 2회(${ds2s}) < 3회(${ds3s})`, ds2s < ds
 testTrue(`데모 추이 군말 감소: 1회(${ds1f}) > 2회(${ds2f})`, ds1f > ds2f);
 testTrue(`데모 추이 군말 감소: 2회(${ds2f}) > 3회(${ds3f})`, ds2f > ds3f);
 
+// ── 실측 3차 회귀 테스트 (2026-12-04 실제 마이크 녹음, PDF 수치 기준) ───────────
+const realTest3   = JSON.parse(readFileSync('./tests/fixtures/real-test-3.json', 'utf-8'));
+const snap3real   = { content: realTest3.scriptSnapshot.content, slides: realTest3.scriptSnapshot.slides };
+const rt3s        = realTest3.settingsSnapshot;
+const result3real = analyzeSession(realTest3.rawSession, snap3real, {
+  minSpm:          rt3s.speed.minSpm,
+  maxSpm:          rt3s.speed.maxSpm,
+  pauseThresholdMs: rt3s.pause.thresholdMs,
+  fillerInstant:   rt3s.fillers.instant,
+  fillerHabit:     [...rt3s.fillers.habit, ...(rt3s.fillers.custom ?? [])],
+});
+testTrue(`실측 3차: 총점 76점 (실제 ${result3real.scores.total})`,       result3real.scores.total === 76);
+testTrue(`실측 3차: 말하기 속도 348 SPM (실제 ${result3real.spm})`,       result3real.spm === 348);
+testTrue(`실측 3차: 군말 1회 (실제 ${result3real.fillers.total})`,         result3real.fillers.total === 1);
+testTrue(`실측 3차: 멈춤 0회 (실제 ${result3real.pauses.length})`,         result3real.pauses.length === 0);
+testTrue(`실측 3차: 충실도 49% (실제 ${Math.round(result3real.overallMatchRate*100)}%)`,
+  Math.round(result3real.overallMatchRate * 100) === 49);
+testTrue('실측 3차: 군말 total === instants+habits 합',
+  result3real.fillers.total === sumObj(result3real.fillers.instants) + sumObj(result3real.fillers.habits));
+
 // ── 결과 출력 ────────────────────────────────────────────────────────────────
 console.log('');
 console.log(`결과: ${pass}/${pass + fail} 통과${fail > 0 ? ` (${fail}개 실패)` : ' (전체 통과)'}`);
@@ -440,5 +460,6 @@ console.log(`성능: compareSlide(10문장) = ${elapsed}ms`);
 console.log(`실측2차 → 버그 충실도: ${Math.round(buggedResult.overallMatchRate*100)}% | 수정 충실도: ${Math.round(fixedResult.overallMatchRate*100)}% | 수정 SPM: ${fixedResult.spm}`);
 console.log(`합성픽스처 → 충실도: ${Math.round(result3.overallMatchRate*100)}% | 군말: ${result3.fillers.total}회 | SPM: ${result3.spm}`);
 console.log(`데모 추이 → 1회차: ${ds1s}점/${ds1f}군말 | 2회차: ${ds2s}점/${ds2f}군말 | 3회차: ${ds3s}점/${ds3f}군말`);
+console.log(`실측 3차 → 총점: ${result3real.scores.total} | SPM: ${result3real.spm} | 군말: ${result3real.fillers.total}회 | 멈춤: ${result3real.pauses.length}회 | 충실도: ${Math.round(result3real.overallMatchRate*100)}%`);
 
 process.exit(fail > 0 ? 1 : 0);

@@ -293,13 +293,22 @@
 .rehearsal-overlay {
   position: fixed;
   inset: 0;
-  background: var(--c-overlay);
+  background: var(--c-bg);  /* 대본이 비치지 않도록 불투명 배경 */
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--sp-6);
   z-index: 500;
+}
+
+/* 오버레이 콘텐츠 영역: 카운트다운 숫자·문구가 세로로 정렬되어 겹치지 않도록 */
+#r-overlay-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  text-align: center;
 }
 
 .overlay-title {

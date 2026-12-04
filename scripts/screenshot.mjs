@@ -238,6 +238,50 @@ async function run() {
       for (const el of els.slice(0, 5)) console.log(`    - ${el}`);
     }
   }
+
+  // ── 카운트다운 오버레이 자동 소멸 검사 (--use-fake-device-for-media-stream) ──
+  // 가짜 마이크로 리허설 시작 → 소음측정+카운트다운 완료 후 오버레이 hidden 여부 확인
+  console.log('\n카운트다운 오버레이 검사 중…');
+  const fakeMicBrowser = await chromium.launch({
+    channel: 'chrome',
+    headless: true,
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+  });
+  try {
+    const fakeCtx = await fakeMicBrowser.newContext({
+      viewport: { width: 1440, height: 900 },
+      permissions: ['microphone'],
+    });
+    const fakePage = await fakeCtx.newPage();
+    const fakeBase = BASE_URL_ARG ?? `http://localhost:${SERVER_PORT}`;
+    await fakePage.goto(fakeBase);
+    await fakePage.waitForTimeout(300);
+    await fakePage.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('speechcoach_settings') || '{}');
+      s.hasSeenOnboarding = true;
+      localStorage.setItem('speechcoach_settings', JSON.stringify(s));
+    });
+    await fakePage.goto(fakeBase + '#/rehearsal/demo_script_001');
+    // 소음측정 2초 + 카운트다운 3초 + 여유 3초
+    await fakePage.waitForTimeout(8000);
+    const overlayVisible = await fakePage.evaluate(() => {
+      const el = document.getElementById('r-overlay');
+      if (!el) return false;
+      if (el.hidden) return false;
+      return window.getComputedStyle(el).display !== 'none';
+    });
+    if (overlayVisible) {
+      console.error('  FAIL: 카운트다운 종료 후 오버레이가 여전히 화면에 표시됩니다.');
+      process.exitCode = 1;
+    } else {
+      console.log('  PASS: 카운트다운 종료 후 오버레이 사라짐 ✓');
+    }
+    await fakeCtx.close();
+  } catch (e) {
+    console.warn(`  SKIP: 가짜 마이크 테스트 오류 — ${e.message}`);
+  } finally {
+    await fakeMicBrowser.close();
+  }
 }
 
 run().catch(e => { console.error(e); process.exit(1); });

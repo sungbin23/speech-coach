@@ -88,7 +88,7 @@ export function renderHistory(container) {
             ).join('')}
           </select>
           <label class="history-demo-toggle">
-            <input type="checkbox" id="toggle-demo"${showDemo ? ' checked' : ''} />
+            <input type="checkbox" id="toggle-demo"${(showDemo || isAutoDemoMode()) ? ' checked' : ''} />
             <span>데모 세션 포함</span>
           </label>
         </div>
@@ -187,6 +187,12 @@ export function renderHistory(container) {
       </div>`;
   }
 
+  function josa(word, ga, i) {
+    const code = word.charCodeAt(word.length - 1);
+    if (code < 0xAC00 || code > 0xD7A3) return i;
+    return (code - 0xAC00) % 28 === 0 ? ga : i;
+  }
+
   function buildDeltaText(latest, prev) {
     if (!latest?.analysis || !prev?.analysis) return '';
     const la = latest.analysis, pa = prev.analysis;
@@ -224,9 +230,9 @@ export function renderHistory(container) {
       const arrow    = improved ? '↑' : '↓';
       const verb     = improved ? '좋아졌어요' : '늘었어요';
       if (c.invert && diff > 0) {
-        return `<span class="${cls}">${arrow} 지난번보다 ${c.label}이 ${c.format(diff)} 늘었어요</span>`;
+        return `<span class="${cls}">${arrow} 지난번보다 ${c.label}${josa(c.label, '가', '이')} ${c.format(diff)} 늘었어요</span>`;
       }
-      return `<span class="${cls}">${arrow} 지난번보다 ${c.label}이 ${c.format(diff)} ${improved ? '좋아졌어요' : '늘었어요'}</span>`;
+      return `<span class="${cls}">${arrow} 지난번보다 ${c.label}${josa(c.label, '가', '이')} ${c.format(diff)} ${improved ? '좋아졌어요' : '늘었어요'}</span>`;
     }
     return '';
   }

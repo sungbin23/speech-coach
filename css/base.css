@@ -8,6 +8,9 @@
   padding: 0;
 }
 
+/* CSS display 값이 [hidden] 속성을 덮어쓰지 않도록 최우선 보장 */
+[hidden] { display: none !important; }
+
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
