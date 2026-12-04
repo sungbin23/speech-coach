@@ -2,9 +2,30 @@
 
 > 녹음 한 번으로 발표 속도·군말·대본 일치율을 분석하는 발표 연습 코치
 
-**배포 주소**: https://sungbin23.github.io/speech-coach/
+**배포 주소**: https://sungbin23.github.io/speech-coach/  
+**[데모 바로 체험하기](https://sungbin23.github.io/speech-coach/#/demo)** — Chrome 없이도 샘플 세션을 재생해 전체 기능을 확인할 수 있습니다.
 
 인공지능활용실습 개인 텀프로젝트 — Claude Code와 협업하여 개발.
+
+---
+
+### 평가자용 3분 둘러보기
+
+| 순서 | 링크 | 볼 것 |
+|------|------|--------|
+| 1 | [데모 체험](https://sungbin23.github.io/speech-coach/#/demo) | 샘플 세션 자동 재생 → 리포트로 이동 |
+| 2 | 리포트 탭 | 종합 점수 게이지 · 지표 카드 5개 · 슬라이드 타이밍 차트 |
+| 3 | 대본 비교 탭 | 일치(초록)/바꿔말함(노랑)/누락(빨강) 표시 |
+| 4 | [연습 기록](https://sungbin23.github.io/speech-coach/#/history) | 회차별 추이 그래프 |
+| 5 | [기록.md](기록.md) | 단계별 개발 기록·의사결정·AI 협업 과정 |
+
+---
+
+## 데모 미리보기
+
+> 아래 GIF가 보이지 않으면 [배포 주소](https://sungbin23.github.io/speech-coach/#/demo)에서 직접 체험하세요.
+
+![말:하기 데모 — 데모 재생부터 리포트 스크롤까지](docs/demo.gif)
 
 ---
 
@@ -18,12 +39,9 @@
 
 ## 스크린샷
 
-| 대본 목록 | 리허설 | 결과 리포트 | 연습 기록 |
-|-----------|--------|-------------|-----------|
-| ![대본 목록](docs/screenshots/01-scripts.png) | ![리허설](docs/screenshots/02-rehearsal.png) | ![리포트](docs/screenshots/03-report.png) | ![기록](docs/screenshots/04-history.png) |
-
-> 스크린샷 파일은 `docs/screenshots/` 폴더에 직접 추가하세요.  
-> 파일명: `01-scripts.png`, `02-rehearsal.png`, `03-report.png`, `04-history.png`, `05-settings.png`
+| 대본 목록 | 결과 리포트 | 연습 기록 | 설정 |
+|-----------|-------------|-----------|------|
+| ![대본 목록](docs/screenshots/scripts-list__desktop__dark.png) | ![리포트](docs/screenshots/report__desktop__dark.png) | ![기록](docs/screenshots/history__desktop__dark.png) | ![설정](docs/screenshots/settings__desktop__dark.png) |
 
 ---
 
@@ -116,13 +134,14 @@ Levenshtein 유사도와 한글 bigram Dice 유사도를 결합한 하이브리�
 | 주제 선정 조언·프롬프트 설계·코드 리뷰·교차 검증 | Claude 웹 |
 
 > 모든 의사결정(설계 확정, 디자인 채택, 버그 수정 범위)은 사람이 검토하고 지시했습니다.  
-> 개발 과정 전체는 [기록.md](기록.md)에 단계별로 기록되어 있습니다.
+> 개발 과정 전체는 [기록.md](기록.md)에 단계별로 기록되어 있습니다.  
+> 단계별 실제 프롬프트 원문은 [docs/prompts.md](docs/prompts.md)에 정리되어 있습니다.
 
 ---
 
 ## 개발 과정 요약
 
-총 7단계로 진행됐으며, 각 단계의 의사결정과 발생한 문제·해결 방법은 [기록.md](기록.md)에 상세히 기록했습니다.
+총 9단계(+ 사전 단계)로 진행됐으며, 각 단계의 의사결정과 발생한 문제·해결 방법은 [기록.md](기록.md)에 상세히 기록했습니다.
 
 ### 주요 문제 해결 사례
 
@@ -141,6 +160,18 @@ Levenshtein 유사도와 한글 bigram Dice 유사도를 결합한 하이브리�
 - Vanilla JS (ES Modules), HTML5, CSS3
 - Web Speech API (음성 인식, Chrome 전용)
 - Web Audio API (음량 분석, 멈춤 감지)
-- Chart.js 4.x (CDN) — 그래프 렌더링
-- Pretendard 폰트 (CDN)
+- Chart.js 4.4.0 (로컬 번들, `lib/chart.umd.min.js`) — 그래프 렌더링
+- Pretendard Variable 폰트 (CDN, 로드 실패 시 시스템 폰트 자동 대체)
 - localStorage — 클라이언트 전용 저장 (서버 불필요)
+
+---
+
+## 사용한 외부 자료
+
+| 라이브러리/자료 | 버전 | 라이선스 | 용도 |
+|----------------|------|---------|------|
+| [Chart.js](https://github.com/chartjs/Chart.js) | 4.4.0 | MIT | 연습 기록 추이 그래프, 슬라이드 타이밍 차트, 종합 점수 도넛 차트. `lib/chart.umd.min.js`로 저장소에 포함 |
+| [Pretendard](https://github.com/orioncactus/pretendard) | 1.3.9 | SIL Open Font License 1.1 | 본문·UI 전체 폰트. CDN(`jsdelivr`) 사용. 로드 실패 시 `-apple-system`, `BlinkMacSystemFont`, `Noto Sans KR`, `sans-serif` 순으로 대체 |
+| [Playwright](https://playwright.dev) | ^1.65.2 | Apache-2.0 | 개발 도구 — 스크린샷 자동화(`scripts/screenshot.mjs`), 데모 GIF 녹화(`scripts/record-demo.mjs`). 배포 번들에 포함되지 않음 |
+
+직접 작성한 코드와 AI 생성 코드의 범위는 위 [AI 활용 범위](#ai-활용-범위) 섹션 참조.
