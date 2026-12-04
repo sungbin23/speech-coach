@@ -33,8 +33,16 @@ export function renderHistory(container) {
     return sessions.getAll().sort((a, b) => b.startedAt - a.startedAt);
   }
 
+  // 실제 기록이 없고 데모 기록만 있으면 → 자동으로 데모 표시
+  function isAutoDemoMode() {
+    const all = getAll();
+    return all.length > 0 && all.every(s => s.isDemo);
+  }
+
   function getFiltered() {
+    const autoDemo = isAutoDemoMode();
     return getAll().filter(s => {
+      if (autoDemo) return true; // 자동 데모 모드: 전체 표시
       if (!showDemo && s.isDemo) return false;
       if (selectedScript && s.scriptId !== selectedScript) return false;
       return true;
@@ -96,9 +104,24 @@ export function renderHistory(container) {
   }
 
   function renderContent(filtered, cfg) {
-    const hiddenDemoCount = !showDemo ? getAll().filter(s => s.isDemo).length : 0;
+    const autoDemo = isAutoDemoMode();
+    const hiddenDemoCount = (!showDemo && !autoDemo) ? getAll().filter(s => s.isDemo).length : 0;
     if (filtered.length === 0) return renderEmpty(hiddenDemoCount);
+
+    const demoBanner = autoDemo ? `
+      <div class="demo-banner" role="status">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>데모 기록을 보여주고 있어요. 직접 연습하면 내 기록으로 바뀌어요.</span>
+        <a href="#/demo" class="btn-link">데모 체험하기</a>
+      </div>` : '';
+
     if (filtered.length === 1) return `
+      ${demoBanner}
       <div class="history-hint card">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
              fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -111,6 +134,7 @@ export function renderHistory(container) {
       ${renderSessionList(filtered)}`;
 
     return `
+      ${demoBanner}
       ${renderChartSection(filtered, cfg)}
       ${renderSessionList(filtered)}`;
   }

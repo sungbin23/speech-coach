@@ -4,7 +4,7 @@
  */
 
 import { startRouter, registerRoute, navigate } from './router.js';
-import { settings }             from './store.js';
+import { settings, sessions }   from './store.js';
 import { renderOnboarding }     from './ui/onboarding.js';
 import { renderScripts }        from './ui/scriptsView.js';
 import { renderScriptEditor }   from './ui/scriptEditor.js';
@@ -128,6 +128,19 @@ function checkBrowser() {
   }
 }
 
+// ─── 데모 기록 사전 주입 ───────────────────────────────────────────────────────
+// 추이 그래프를 첫 방문부터 볼 수 있도록 2회차 사전 세션을 localStorage에 저장.
+// 실제 기록과 섞이지 않게 isDemo:true로 표시.
+
+async function initDemoSessions() {
+  try {
+    const list = await fetch('./data/demo/demo-sessions.json').then(r => r.json());
+    for (const s of list) {
+      if (!sessions.getById(s.id)) sessions.save(s);
+    }
+  } catch {}
+}
+
 // ─── 초기화 ────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -135,5 +148,6 @@ document.addEventListener('DOMContentLoaded', () => {
   setupThemeToggle();
   checkBrowser();
   registerRoutes();
+  initDemoSessions(); // async, 비차단
   startRouter();
 });

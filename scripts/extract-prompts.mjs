@@ -121,7 +121,10 @@ function assignStage(ts) {
 }
 
 function formatDate(ts) {
-  return ts.slice(0, 10) + ' ' + ts.slice(11, 19) + ' KST(+9)';
+  // JSONL timestamps are UTC; convert to KST (+9h)
+  const kstMs = new Date(ts).getTime() + 9 * 60 * 60 * 1000;
+  const kst   = new Date(kstMs).toISOString();
+  return kst.slice(0, 10) + ' ' + kst.slice(11, 19) + ' KST';
 }
 
 function buildMarkdown(msgs) {

@@ -30,6 +30,23 @@
   height: 16px;
 }
 
+/* ── 데모 기록 자동 표시 안내 배너 ── */
+.demo-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-5);
+  background: var(--c-accent-muted);
+  border: 1px solid var(--c-accent);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+  flex-wrap: wrap;
+}
+.demo-banner svg { flex-shrink: 0; color: var(--c-accent); }
+.demo-banner span { flex: 1; }
+
 /* ── 데모 기록 숨김 안내 ── */
 .history-demo-notice {
   font-size: var(--text-sm);

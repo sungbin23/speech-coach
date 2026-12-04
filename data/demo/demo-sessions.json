@@ -1,0 +1,978 @@
+[
+  {
+    "id": "demo_session_1",
+    "scriptId": "demo_script_001",
+    "isDemo": true,
+    "scriptSnapshot": {
+      "title": "생성형 AI를 활용한 학습법 (약 2분)",
+      "content": "안녕하세요, 저는 오늘 생성형 AI를 활용한 효과적인 학습 방법에 대해 발표하겠습니다.\n최근 챗GPT, 클로드 같은 생성형 AI 도구가 급속도로 발전하면서 우리의 학습 환경도 크게 변화하고 있습니다.\n오늘 발표에서는 세 가지 핵심 활용법을 중심으로 살펴보겠습니다.\n---\n현재 학습에 활용할 수 있는 대표적인 생성형 AI 도구로는 챗GPT, 클로드, 뤼튼 등이 있습니다.\n이 도구들은 대화 형식으로 질문에 답하고, 텍스트를 요약하며, 복잡한 개념을 쉽게 설명해 줍니다.\n중요한 것은 이런 도구를 단순히 답을 얻는 수단이 아니라 학습의 파트너로 활용하는 것입니다.\n---\n첫 번째 활용법은 어려운 개념을 쉽게 이해하는 것입니다.\n모르는 개념이 나왔을 때 AI에게 고등학생도 이해할 수 있게 설명해달라고 요청하면 됩니다.\n또한 반복 질문을 통해 이해를 심화하고, 관련 예시를 요청해 개념을 구체화할 수 있습니다.\n---\n두 번째는 학습 내용을 정리하고 복습하는 데 활용하는 방법입니다.\n수업 노트를 AI에 붙여넣고 핵심 내용을 요약하거나 예상 시험 문제를 생성해달라고 할 수 있습니다.\n이 방식으로 능동적인 복습이 가능하고 중요한 개념을 놓치지 않게 됩니다.\n---\n생성형 AI를 사용할 때는 몇 가지 주의사항이 있습니다.\nAI가 제공하는 정보는 항상 사실 확인이 필요하며, 스스로 생각하는 과정을 대체해서는 안 됩니다.\nAI는 학습을 도와주는 도구일 뿐, 최종적인 이해와 판단은 여러분 스스로 해야 합니다.\n발표를 들어주셔서 감사합니다.",
+      "slides": [
+        {
+          "index": 0,
+          "targetSeconds": 22
+        },
+        {
+          "index": 1,
+          "targetSeconds": 24
+        },
+        {
+          "index": 2,
+          "targetSeconds": 20
+        },
+        {
+          "index": 3,
+          "targetSeconds": 23
+        },
+        {
+          "index": 4,
+          "targetSeconds": 21
+        }
+      ],
+      "totalTargetSeconds": 110
+    },
+    "startedAt": 1796101200000,
+    "endedAt": 1796101343000,
+    "durationMs": 143000,
+    "analysis": {
+      "scores": {
+        "total": 58,
+        "speed": 16,
+        "filler": 0,
+        "pause": 10,
+        "scriptMatch": 20,
+        "timing": 12
+      },
+      "spm": 229,
+      "slideSpeedData": [
+        {
+          "index": 0,
+          "spm": 270,
+          "syllables": 108
+        },
+        {
+          "index": 1,
+          "spm": 223,
+          "syllables": 108
+        },
+        {
+          "index": 2,
+          "spm": 226,
+          "syllables": 117
+        },
+        {
+          "index": 3,
+          "spm": 148,
+          "syllables": 69
+        },
+        {
+          "index": 4,
+          "spm": 311,
+          "syllables": 114
+        }
+      ],
+      "fillers": {
+        "events": [
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 0,
+            "startMs": 1000
+          },
+          {
+            "word": "그니까",
+            "type": "habit",
+            "slideIndex": 0,
+            "startMs": 1000
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 0,
+            "startMs": 10000
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 0,
+            "startMs": 10000
+          },
+          {
+            "word": "그니까",
+            "type": "habit",
+            "slideIndex": 1,
+            "startMs": 30500
+          },
+          {
+            "word": "약간",
+            "type": "habit",
+            "slideIndex": 1,
+            "startMs": 30500
+          },
+          {
+            "word": "음",
+            "type": "instant",
+            "slideIndex": 1,
+            "startMs": 38500
+          },
+          {
+            "word": "그니까",
+            "type": "habit",
+            "slideIndex": 1,
+            "startMs": 38500
+          },
+          {
+            "word": "약간",
+            "type": "habit",
+            "slideIndex": 1,
+            "startMs": 38500
+          },
+          {
+            "word": "음",
+            "type": "instant",
+            "slideIndex": 2,
+            "startMs": 57000
+          },
+          {
+            "word": "음",
+            "type": "instant",
+            "slideIndex": 2,
+            "startMs": 57000
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 2,
+            "startMs": 57000
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 2,
+            "startMs": 74500
+          },
+          {
+            "word": "이제",
+            "type": "habit",
+            "slideIndex": 3,
+            "startMs": 82500
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 3,
+            "startMs": 90500
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 4,
+            "startMs": 107500
+          },
+          {
+            "word": "약간",
+            "type": "habit",
+            "slideIndex": 4,
+            "startMs": 107500
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 4,
+            "startMs": 116500
+          },
+          {
+            "word": "그니까",
+            "type": "habit",
+            "slideIndex": 4,
+            "startMs": 116500
+          },
+          {
+            "word": "뭔가",
+            "type": "habit",
+            "slideIndex": 4,
+            "startMs": 116500
+          }
+        ],
+        "total": 20,
+        "instants": {
+          "어": 8,
+          "음": 3
+        },
+        "habits": {
+          "그니까": 4,
+          "약간": 3,
+          "이제": 1,
+          "뭔가": 1
+        }
+      },
+      "pauses": [
+        {
+          "startMs": 35000,
+          "endMs": 39000
+        },
+        {
+          "startMs": 47000,
+          "endMs": 50000
+        },
+        {
+          "startMs": 79000,
+          "endMs": 82000
+        },
+        {
+          "startMs": 104000,
+          "endMs": 107000
+        }
+      ],
+      "slideMatchResults": [
+        {
+          "sentences": [
+            {
+              "script": "안녕하세요, 저는 오늘 생성형 AI를 활용한 효과적인 학습 방법에 대해 발표하겠습니다.",
+              "status": "match",
+              "sim": 0.8,
+              "matchedSpan": "어 그니까 안녕하세요 저는 오늘 생성형 AI를 활용한 효과적인 학습 방법에"
+            },
+            {
+              "script": "최근 챗GPT, 클로드 같은 생성형 AI 도구가 급속도로 발전하면서 우리의 학습 환경도 크게 변화하고 있습니다.",
+              "status": "match",
+              "sim": 0.8737864077669902,
+              "matchedSpan": "대해 발표하겠습니다 어 어 최근 챗GPT 클로드 같은 생성형 AI 도구가 급속도로 발전하면서 우리의 학습 환경도 크게 변화하고 있습니다 오늘"
+            },
+            {
+              "script": "오늘 발표에서는 세 가지 핵심 활용법을 중심으로 살펴보겠습니다.",
+              "status": "match",
+              "sim": 0.96,
+              "matchedSpan": "발표에서는 세 가지 핵심 활용법을 중심으로 살펴보겠습니다"
+            }
+          ],
+          "matchRate": 1,
+          "improvised": false,
+          "improvisedWords": []
+        },
+        {
+          "sentences": [
+            {
+              "script": "현재 학습에 활용할 수 있는 대표적인 생성형 AI 도구로는 챗GPT, 클로드, 뤼튼 등이 있습니다.",
+              "status": "match",
+              "sim": 1,
+              "matchedSpan": "현재 학습에 활용할 수 있는 대표적인 생성형 AI 도구로는 챗GPT 클로드 뤼튼 등이 있습니다"
+            },
+            {
+              "script": "이 도구들은 대화 형식으로 질문에 답하고, 텍스트를 요약하며, 복잡한 개념을 쉽게 설명해 줍니다.",
+              "status": "paraphrase",
+              "sim": 0.5483870967741935,
+              "matchedSpan": "그니까 이 도구들은 질문에 답하고 텍스트 요약과 복잡한 개념"
+            },
+            {
+              "script": "중요한 것은 이런 도구를 단순히 답을 얻는 수단이 아니라 학습의 파트너로 활용하는 것입니다.",
+              "status": "paraphrase",
+              "sim": 0.5507246376811594,
+              "matchedSpan": "이런 도구를 단순한 답변 도구가 아닌 학습의 파트너로 활용하는 것이 중요합니다"
+            }
+          ],
+          "matchRate": 0.7333333333333334,
+          "improvised": false,
+          "improvisedWords": [
+            "설명도",
+            "가능합니다",
+            "약간",
+            "음",
+            "그니까",
+            "약간"
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "script": "첫 번째 활용법은 어려운 개념을 쉽게 이해하는 것입니다.",
+              "status": "match",
+              "sim": 1,
+              "matchedSpan": "첫 번째 활용법은 어려운 개념을 쉽게 이해하는 것입니다"
+            },
+            {
+              "script": "모르는 개념이 나왔을 때 AI에게 고등학생도 이해할 수 있게 설명해달라고 요청하면 됩니다.",
+              "status": "match",
+              "sim": 0.9230769230769231,
+              "matchedSpan": "어 음 모르는 개념이 나왔을 때 음 AI에게 고등학생도 이해할 수 있게 설명해달라고 요청하면 됩니다 어"
+            },
+            {
+              "script": "또한 반복 질문을 통해 이해를 심화하고, 관련 예시를 요청해 개념을 구체화할 수 있습니다.",
+              "status": "omit",
+              "sim": 0.3492063492063492,
+              "matchedSpan": "더욱 효과적으로 활용할 수 있습니다 반복 질문으로 개념을 체계화하는"
+            }
+          ],
+          "matchRate": 0.6666666666666666,
+          "improvised": true,
+          "improvisedWords": [
+            "같은",
+            "개념을",
+            "다양한",
+            "각도에서",
+            "접근하면",
+            "AI를",
+            "더욱",
+            "효과적으로",
+            "활용할",
+            "수",
+            "있습니다",
+            "반복",
+            "질문으로",
+            "개념을",
+            "체계화하는",
+            "연습도",
+            "중요합니다"
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "script": "두 번째는 학습 내용을 정리하고 복습하는 데 활용하는 방법입니다.",
+              "status": "match",
+              "sim": 0.8163265306122449,
+              "matchedSpan": "두 번째는 이제 학습 내용을 정리하고 복습하는 데 활용하는"
+            },
+            {
+              "script": "수업 노트를 AI에 붙여넣고 핵심 내용을 요약하거나 예상 시험 문제를 생성해달라고 할 수 있습니다.",
+              "status": "match",
+              "sim": 0.8641975308641975,
+              "matchedSpan": "방법입니다 수업 노트를 AI에 붙여넣고 핵심 내용을 요약하거나 어 예상 시험 문제를 생성해달라고 할"
+            },
+            {
+              "script": "이 방식으로 능동적인 복습이 가능하고 중요한 개념을 놓치지 않게 됩니다.",
+              "status": "omit",
+              "sim": 0.09999999999999998,
+              "matchedSpan": "수 있습니다"
+            }
+          ],
+          "matchRate": 0.6666666666666666,
+          "improvised": false,
+          "improvisedWords": [
+            "수",
+            "있습니다"
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "script": "생성형 AI를 사용할 때는 몇 가지 주의사항이 있습니다.",
+              "status": "match",
+              "sim": 0.88,
+              "matchedSpan": "어 약간 생성형 AI를 사용할 때는 몇 가지 주의사항이 있습니다 AI가"
+            },
+            {
+              "script": "AI가 제공하는 정보는 항상 사실 확인이 필요하며, 스스로 생각하는 과정을 대체해서는 안 됩니다.",
+              "status": "match",
+              "sim": 0.9473684210526315,
+              "matchedSpan": "제공하는 정보는 항상 사실 확인이 필요하며 스스로 생각하는 과정을 대체해서는 안 됩니다 어"
+            },
+            {
+              "script": "AI는 학습을 도와주는 도구일 뿐, 최종적인 이해와 판단은 여러분 스스로 해야 합니다.",
+              "status": "match",
+              "sim": 0.8529411764705882,
+              "matchedSpan": "그니까 뭔가 AI는 학습을 도와주는 도구일 뿐 최종적인 이해와 판단은 여러분 스스로"
+            },
+            {
+              "script": "발표를 들어주셔서 감사합니다.",
+              "status": "match",
+              "sim": 0.8181818181818182,
+              "matchedSpan": "합니다 발표를 들어주셔서"
+            }
+          ],
+          "matchRate": 1,
+          "improvised": false,
+          "improvisedWords": [
+            "해야",
+            "감사합니다"
+          ]
+        }
+      ],
+      "overallMatchRate": 0.8133333333333332,
+      "slideTimingData": [
+        {
+          "index": 0,
+          "durationMs": 24000,
+          "targetSeconds": 22
+        },
+        {
+          "index": 1,
+          "durationMs": 29000,
+          "targetSeconds": 24
+        },
+        {
+          "index": 2,
+          "durationMs": 31000,
+          "targetSeconds": 20
+        },
+        {
+          "index": 3,
+          "durationMs": 28000,
+          "targetSeconds": 23
+        },
+        {
+          "index": 4,
+          "durationMs": 22000,
+          "targetSeconds": 21
+        }
+      ],
+      "coaching": [
+        {
+          "area": "filler",
+          "priority": "high",
+          "message": "군말이 분당 9.2회 감지됐습니다. '어', '음', '그니까' 같은 표현이 반복되면 집중도가 떨어집니다. 말 사이 짧은 침묵을 의도적으로 활용해보세요."
+        },
+        {
+          "area": "pause",
+          "priority": "medium",
+          "message": "2초 이상의 멈춤이 4회(평균 3.3초) 발생했습니다. 다음 슬라이드 전환 전 대사를 미리 익혀두면 긴 공백을 줄일 수 있습니다."
+        },
+        {
+          "area": "timing",
+          "priority": "low",
+          "message": "1개 슬라이드에서 목표 시간의 130% 이상 소요됐습니다. 각 슬라이드 발표를 타이머를 켜고 연습해 시간 감각을 익혀보세요."
+        }
+      ],
+      "speakMinutes": 2.1666666666666665,
+      "estimatedFillerCount": 7
+    },
+    "transcript": [
+      {
+        "slideIndex": 0,
+        "startMs": 1000,
+        "endMs": 9000,
+        "text": "어 그니까 안녕하세요 저는 오늘 생성형 AI를 활용한 효과적인 학습 방법에 대해 발표하겠습니다"
+      },
+      {
+        "slideIndex": 0,
+        "startMs": 10000,
+        "endMs": 22000,
+        "text": "어 어 최근 챗GPT 클로드 같은 생성형 AI 도구가 급속도로 발전하면서 우리의 학습 환경도 크게 변화하고 있습니다 오늘 발표에서는 세 가지 핵심 활용법을 중심으로 살펴보겠습니다"
+      },
+      {
+        "slideIndex": 1,
+        "startMs": 22500,
+        "endMs": 30000,
+        "text": "현재 학습에 활용할 수 있는 대표적인 생성형 AI 도구로는 챗GPT 클로드 뤼튼 등이 있습니다"
+      },
+      {
+        "slideIndex": 1,
+        "startMs": 30500,
+        "endMs": 38000,
+        "text": "그니까 이 도구들은 질문에 답하고 텍스트 요약과 복잡한 개념 설명도 가능합니다 약간"
+      },
+      {
+        "slideIndex": 1,
+        "startMs": 38500,
+        "endMs": 47000,
+        "text": "음 그니까 약간 이런 도구를 단순한 답변 도구가 아닌 학습의 파트너로 활용하는 것이 중요합니다"
+      },
+      {
+        "slideIndex": 2,
+        "startMs": 50000,
+        "endMs": 56500,
+        "text": "첫 번째 활용법은 어려운 개념을 쉽게 이해하는 것입니다"
+      },
+      {
+        "slideIndex": 2,
+        "startMs": 57000,
+        "endMs": 66000,
+        "text": "어 음 모르는 개념이 나왔을 때 음 AI에게 고등학생도 이해할 수 있게 설명해달라고 요청하면 됩니다"
+      },
+      {
+        "slideIndex": 2,
+        "startMs": 74500,
+        "endMs": 79000,
+        "text": "어 같은 개념을 다양한 각도에서 접근하면 AI를 더욱 효과적으로 활용할 수 있습니다 반복 질문으로 개념을 체계화하는 연습도 중요합니다"
+      },
+      {
+        "slideIndex": 3,
+        "startMs": 82500,
+        "endMs": 90000,
+        "text": "두 번째는 이제 학습 내용을 정리하고 복습하는 데 활용하는 방법입니다"
+      },
+      {
+        "slideIndex": 3,
+        "startMs": 90500,
+        "endMs": 104000,
+        "text": "수업 노트를 AI에 붙여넣고 핵심 내용을 요약하거나 어 예상 시험 문제를 생성해달라고 할 수 있습니다"
+      },
+      {
+        "slideIndex": 4,
+        "startMs": 107500,
+        "endMs": 116000,
+        "text": "어 약간 생성형 AI를 사용할 때는 몇 가지 주의사항이 있습니다 AI가 제공하는 정보는 항상 사실 확인이 필요하며 스스로 생각하는 과정을 대체해서는 안 됩니다"
+      },
+      {
+        "slideIndex": 4,
+        "startMs": 116500,
+        "endMs": 124000,
+        "text": "어 그니까 뭔가 AI는 학습을 도와주는 도구일 뿐 최종적인 이해와 판단은 여러분 스스로 해야 합니다 발표를 들어주셔서 감사합니다"
+      }
+    ]
+  },
+  {
+    "id": "demo_session_2",
+    "scriptId": "demo_script_001",
+    "isDemo": true,
+    "scriptSnapshot": {
+      "title": "생성형 AI를 활용한 학습법 (약 2분)",
+      "content": "안녕하세요, 저는 오늘 생성형 AI를 활용한 효과적인 학습 방법에 대해 발표하겠습니다.\n최근 챗GPT, 클로드 같은 생성형 AI 도구가 급속도로 발전하면서 우리의 학습 환경도 크게 변화하고 있습니다.\n오늘 발표에서는 세 가지 핵심 활용법을 중심으로 살펴보겠습니다.\n---\n현재 학습에 활용할 수 있는 대표적인 생성형 AI 도구로는 챗GPT, 클로드, 뤼튼 등이 있습니다.\n이 도구들은 대화 형식으로 질문에 답하고, 텍스트를 요약하며, 복잡한 개념을 쉽게 설명해 줍니다.\n중요한 것은 이런 도구를 단순히 답을 얻는 수단이 아니라 학습의 파트너로 활용하는 것입니다.\n---\n첫 번째 활용법은 어려운 개념을 쉽게 이해하는 것입니다.\n모르는 개념이 나왔을 때 AI에게 고등학생도 이해할 수 있게 설명해달라고 요청하면 됩니다.\n또한 반복 질문을 통해 이해를 심화하고, 관련 예시를 요청해 개념을 구체화할 수 있습니다.\n---\n두 번째는 학습 내용을 정리하고 복습하는 데 활용하는 방법입니다.\n수업 노트를 AI에 붙여넣고 핵심 내용을 요약하거나 예상 시험 문제를 생성해달라고 할 수 있습니다.\n이 방식으로 능동적인 복습이 가능하고 중요한 개념을 놓치지 않게 됩니다.\n---\n생성형 AI를 사용할 때는 몇 가지 주의사항이 있습니다.\nAI가 제공하는 정보는 항상 사실 확인이 필요하며, 스스로 생각하는 과정을 대체해서는 안 됩니다.\nAI는 학습을 도와주는 도구일 뿐, 최종적인 이해와 판단은 여러분 스스로 해야 합니다.\n발표를 들어주셔서 감사합니다.",
+      "slides": [
+        {
+          "index": 0,
+          "targetSeconds": 22
+        },
+        {
+          "index": 1,
+          "targetSeconds": 24
+        },
+        {
+          "index": 2,
+          "targetSeconds": 20
+        },
+        {
+          "index": 3,
+          "targetSeconds": 23
+        },
+        {
+          "index": 4,
+          "targetSeconds": 21
+        }
+      ],
+      "totalTargetSeconds": 110
+    },
+    "startedAt": 1796176800000,
+    "endedAt": 1796176934000,
+    "durationMs": 134000,
+    "analysis": {
+      "scores": {
+        "total": 68,
+        "speed": 20,
+        "filler": 0,
+        "pause": 13,
+        "scriptMatch": 22,
+        "timing": 13
+      },
+      "spm": 259,
+      "slideSpeedData": [
+        {
+          "index": 0,
+          "spm": 271,
+          "syllables": 104
+        },
+        {
+          "index": 1,
+          "spm": 231,
+          "syllables": 104
+        },
+        {
+          "index": 2,
+          "spm": 306,
+          "syllables": 153
+        },
+        {
+          "index": 3,
+          "spm": 166,
+          "syllables": 69
+        },
+        {
+          "index": 4,
+          "spm": 309,
+          "syllables": 108
+        }
+      ],
+      "fillers": {
+        "events": [
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 0,
+            "startMs": 10000
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 0,
+            "startMs": 10000
+          },
+          {
+            "word": "그니까",
+            "type": "habit",
+            "slideIndex": 1,
+            "startMs": 30500
+          },
+          {
+            "word": "약간",
+            "type": "habit",
+            "slideIndex": 1,
+            "startMs": 30500
+          },
+          {
+            "word": "약간",
+            "type": "habit",
+            "slideIndex": 1,
+            "startMs": 38500
+          },
+          {
+            "word": "음",
+            "type": "instant",
+            "slideIndex": 2,
+            "startMs": 57000
+          },
+          {
+            "word": "음",
+            "type": "instant",
+            "slideIndex": 2,
+            "startMs": 57000
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 2,
+            "startMs": 74500
+          },
+          {
+            "word": "이제",
+            "type": "habit",
+            "slideIndex": 3,
+            "startMs": 82500
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 3,
+            "startMs": 90500
+          },
+          {
+            "word": "어",
+            "type": "instant",
+            "slideIndex": 4,
+            "startMs": 116500
+          },
+          {
+            "word": "뭔가",
+            "type": "habit",
+            "slideIndex": 4,
+            "startMs": 116500
+          }
+        ],
+        "total": 12,
+        "instants": {
+          "어": 5,
+          "음": 2
+        },
+        "habits": {
+          "그니까": 1,
+          "약간": 2,
+          "이제": 1,
+          "뭔가": 1
+        }
+      },
+      "pauses": [
+        {
+          "startMs": 47000,
+          "endMs": 50000
+        },
+        {
+          "startMs": 79000,
+          "endMs": 82000
+        },
+        {
+          "startMs": 104000,
+          "endMs": 107000
+        }
+      ],
+      "slideMatchResults": [
+        {
+          "sentences": [
+            {
+              "script": "안녕하세요, 저는 오늘 생성형 AI를 활용한 효과적인 학습 방법에 대해 발표하겠습니다.",
+              "status": "match",
+              "sim": 1,
+              "matchedSpan": "안녕하세요 저는 오늘 생성형 AI를 활용한 효과적인 학습 방법에 대해 발표하겠습니다"
+            },
+            {
+              "script": "최근 챗GPT, 클로드 같은 생성형 AI 도구가 급속도로 발전하면서 우리의 학습 환경도 크게 변화하고 있습니다.",
+              "status": "match",
+              "sim": 0.8809523809523809,
+              "matchedSpan": "어 어 최근 챗GPT 클로드 같은 생성형 AI 도구가 급속도로 발전하면서 우리의 학습 환경도 크게"
+            },
+            {
+              "script": "오늘 발표에서는 세 가지 핵심 활용법을 중심으로 살펴보겠습니다.",
+              "status": "match",
+              "sim": 0.8666666666666667,
+              "matchedSpan": "변화하고 있습니다 오늘 발표에서는 세 가지 핵심 활용법을 중심으로 살펴보겠습니다"
+            }
+          ],
+          "matchRate": 1,
+          "improvised": false,
+          "improvisedWords": []
+        },
+        {
+          "sentences": [
+            {
+              "script": "현재 학습에 활용할 수 있는 대표적인 생성형 AI 도구로는 챗GPT, 클로드, 뤼튼 등이 있습니다.",
+              "status": "match",
+              "sim": 1,
+              "matchedSpan": "현재 학습에 활용할 수 있는 대표적인 생성형 AI 도구로는 챗GPT 클로드 뤼튼 등이 있습니다"
+            },
+            {
+              "script": "이 도구들은 대화 형식으로 질문에 답하고, 텍스트를 요약하며, 복잡한 개념을 쉽게 설명해 줍니다.",
+              "status": "paraphrase",
+              "sim": 0.5483870967741935,
+              "matchedSpan": "그니까 이 도구들은 질문에 답하고 텍스트 요약과 복잡한 개념"
+            },
+            {
+              "script": "중요한 것은 이런 도구를 단순히 답을 얻는 수단이 아니라 학습의 파트너로 활용하는 것입니다.",
+              "status": "paraphrase",
+              "sim": 0.5352112676056338,
+              "matchedSpan": "약간 이런 도구를 단순한 답변 도구가 아닌 학습의 파트너로 활용하는 것이 중요합니다"
+            }
+          ],
+          "matchRate": 0.7333333333333334,
+          "improvised": false,
+          "improvisedWords": [
+            "설명도",
+            "가능합니다",
+            "약간"
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "script": "첫 번째 활용법은 어려운 개념을 쉽게 이해하는 것입니다.",
+              "status": "match",
+              "sim": 1,
+              "matchedSpan": "첫 번째 활용법은 어려운 개념을 쉽게 이해하는 것입니다"
+            },
+            {
+              "script": "모르는 개념이 나왔을 때 AI에게 고등학생도 이해할 수 있게 설명해달라고 요청하면 됩니다.",
+              "status": "match",
+              "sim": 0.8405797101449275,
+              "matchedSpan": "음 모르는 개념이 나왔을 때 음 AI에게 고등학생도 이해할 수 있게 설명해달라고"
+            },
+            {
+              "script": "또한 반복 질문을 통해 이해를 심화하고, 관련 예시를 요청해 개념을 구체화할 수 있습니다.",
+              "status": "match",
+              "sim": 0.821917808219178,
+              "matchedSpan": "요청하면 됩니다 또한 반복 질문을 통해 이해를 심화하고 관련 예시를 요청해서 개념을 구체화할"
+            }
+          ],
+          "matchRate": 1,
+          "improvised": true,
+          "improvisedWords": [
+            "수",
+            "있습니다",
+            "어",
+            "같은",
+            "개념을",
+            "다양한",
+            "각도에서",
+            "접근하면",
+            "AI를",
+            "더욱",
+            "효과적으로",
+            "활용할",
+            "수",
+            "있습니다",
+            "반복",
+            "질문으로",
+            "개념을",
+            "체계화하는",
+            "연습도",
+            "중요합니다"
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "script": "두 번째는 학습 내용을 정리하고 복습하는 데 활용하는 방법입니다.",
+              "status": "match",
+              "sim": 0.8163265306122449,
+              "matchedSpan": "두 번째는 이제 학습 내용을 정리하고 복습하는 데 활용하는"
+            },
+            {
+              "script": "수업 노트를 AI에 붙여넣고 핵심 내용을 요약하거나 예상 시험 문제를 생성해달라고 할 수 있습니다.",
+              "status": "match",
+              "sim": 0.8641975308641975,
+              "matchedSpan": "방법입니다 수업 노트를 AI에 붙여넣고 핵심 내용을 요약하거나 어 예상 시험 문제를 생성해달라고 할"
+            },
+            {
+              "script": "이 방식으로 능동적인 복습이 가능하고 중요한 개념을 놓치지 않게 됩니다.",
+              "status": "omit",
+              "sim": 0.09999999999999998,
+              "matchedSpan": "수 있습니다"
+            }
+          ],
+          "matchRate": 0.6666666666666666,
+          "improvised": false,
+          "improvisedWords": [
+            "수",
+            "있습니다"
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "script": "생성형 AI를 사용할 때는 몇 가지 주의사항이 있습니다.",
+              "status": "match",
+              "sim": 1,
+              "matchedSpan": "생성형 AI를 사용할 때는 몇 가지 주의사항이 있습니다"
+            },
+            {
+              "script": "AI가 제공하는 정보는 항상 사실 확인이 필요하며, 스스로 생각하는 과정을 대체해서는 안 됩니다.",
+              "status": "match",
+              "sim": 1,
+              "matchedSpan": "AI가 제공하는 정보는 항상 사실 확인이 필요하며 스스로 생각하는 과정을 대체해서는 안 됩니다"
+            },
+            {
+              "script": "AI는 학습을 도와주는 도구일 뿐, 최종적인 이해와 판단은 여러분 스스로 해야 합니다.",
+              "status": "match",
+              "sim": 0.8787878787878788,
+              "matchedSpan": "어 뭔가 AI는 학습을 도와주는 도구일 뿐 최종적인 이해와 판단은 여러분 스스로"
+            },
+            {
+              "script": "발표를 들어주셔서 감사합니다.",
+              "status": "match",
+              "sim": 0.8181818181818182,
+              "matchedSpan": "합니다 발표를 들어주셔서"
+            }
+          ],
+          "matchRate": 1,
+          "improvised": false,
+          "improvisedWords": [
+            "해야",
+            "감사합니다"
+          ]
+        }
+      ],
+      "overallMatchRate": 0.8800000000000001,
+      "slideTimingData": [
+        {
+          "index": 0,
+          "durationMs": 23000,
+          "targetSeconds": 22
+        },
+        {
+          "index": 1,
+          "durationMs": 27000,
+          "targetSeconds": 24
+        },
+        {
+          "index": 2,
+          "durationMs": 30000,
+          "targetSeconds": 20
+        },
+        {
+          "index": 3,
+          "durationMs": 25000,
+          "targetSeconds": 23
+        },
+        {
+          "index": 4,
+          "durationMs": 21000,
+          "targetSeconds": 21
+        }
+      ],
+      "coaching": [
+        {
+          "area": "filler",
+          "priority": "high",
+          "message": "군말이 분당 5.8회 감지됐습니다. '어', '음', '그니까' 같은 표현이 반복되면 집중도가 떨어집니다. 말 사이 짧은 침묵을 의도적으로 활용해보세요."
+        },
+        {
+          "area": "pause",
+          "priority": "medium",
+          "message": "2초 이상의 멈춤이 3회(평균 3초) 발생했습니다. 다음 슬라이드 전환 전 대사를 미리 익혀두면 긴 공백을 줄일 수 있습니다."
+        },
+        {
+          "area": "timing",
+          "priority": "low",
+          "message": "1개 슬라이드에서 목표 시간의 130% 이상 소요됐습니다. 각 슬라이드 발표를 타이머를 켜고 연습해 시간 감각을 익혀보세요."
+        }
+      ],
+      "speakMinutes": 2.0833333333333335,
+      "estimatedFillerCount": 10
+    },
+    "transcript": [
+      {
+        "slideIndex": 0,
+        "startMs": 1000,
+        "endMs": 9000,
+        "text": "안녕하세요 저는 오늘 생성형 AI를 활용한 효과적인 학습 방법에 대해 발표하겠습니다"
+      },
+      {
+        "slideIndex": 0,
+        "startMs": 10000,
+        "endMs": 22000,
+        "text": "어 어 최근 챗GPT 클로드 같은 생성형 AI 도구가 급속도로 발전하면서 우리의 학습 환경도 크게 변화하고 있습니다 오늘 발표에서는 세 가지 핵심 활용법을 중심으로 살펴보겠습니다"
+      },
+      {
+        "slideIndex": 1,
+        "startMs": 22500,
+        "endMs": 30000,
+        "text": "현재 학습에 활용할 수 있는 대표적인 생성형 AI 도구로는 챗GPT 클로드 뤼튼 등이 있습니다"
+      },
+      {
+        "slideIndex": 1,
+        "startMs": 30500,
+        "endMs": 38000,
+        "text": "그니까 이 도구들은 질문에 답하고 텍스트 요약과 복잡한 개념 설명도 가능합니다 약간"
+      },
+      {
+        "slideIndex": 1,
+        "startMs": 38500,
+        "endMs": 47000,
+        "text": "약간 이런 도구를 단순한 답변 도구가 아닌 학습의 파트너로 활용하는 것이 중요합니다"
+      },
+      {
+        "slideIndex": 2,
+        "startMs": 50000,
+        "endMs": 56500,
+        "text": "첫 번째 활용법은 어려운 개념을 쉽게 이해하는 것입니다"
+      },
+      {
+        "slideIndex": 2,
+        "startMs": 57000,
+        "endMs": 66000,
+        "text": "음 모르는 개념이 나왔을 때 음 AI에게 고등학생도 이해할 수 있게 설명해달라고 요청하면 됩니다"
+      },
+      {
+        "slideIndex": 2,
+        "startMs": 66500,
+        "endMs": 74000,
+        "text": "또한 반복 질문을 통해 이해를 심화하고 관련 예시를 요청해서 개념을 구체화할 수 있습니다"
+      },
+      {
+        "slideIndex": 2,
+        "startMs": 74500,
+        "endMs": 79000,
+        "text": "어 같은 개념을 다양한 각도에서 접근하면 AI를 더욱 효과적으로 활용할 수 있습니다 반복 질문으로 개념을 체계화하는 연습도 중요합니다"
+      },
+      {
+        "slideIndex": 3,
+        "startMs": 82500,
+        "endMs": 90000,
+        "text": "두 번째는 이제 학습 내용을 정리하고 복습하는 데 활용하는 방법입니다"
+      },
+      {
+        "slideIndex": 3,
+        "startMs": 90500,
+        "endMs": 104000,
+        "text": "수업 노트를 AI에 붙여넣고 핵심 내용을 요약하거나 어 예상 시험 문제를 생성해달라고 할 수 있습니다"
+      },
+      {
+        "slideIndex": 4,
+        "startMs": 107500,
+        "endMs": 116000,
+        "text": "생성형 AI를 사용할 때는 몇 가지 주의사항이 있습니다 AI가 제공하는 정보는 항상 사실 확인이 필요하며 스스로 생각하는 과정을 대체해서는 안 됩니다"
+      },
+      {
+        "slideIndex": 4,
+        "startMs": 116500,
+        "endMs": 124000,
+        "text": "어 뭔가 AI는 학습을 도와주는 도구일 뿐 최종적인 이해와 판단은 여러분 스스로 해야 합니다 발표를 들어주셔서 감사합니다"
+      }
+    ]
+  }
+]

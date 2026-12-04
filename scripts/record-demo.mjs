@@ -73,7 +73,7 @@ async function run() {
   });
   const page = await ctx.newPage();
 
-  // 초기 세팅: 온보딩 스킵, 다크 테마
+  // 온보딩 스킵, 다크 테마 (녹화 외부에서 미리 처리)
   await page.goto(url);
   await page.waitForTimeout(300);
   await page.evaluate(() => {
@@ -84,39 +84,33 @@ async function run() {
     localStorage.removeItem('speechcoach_sessions');
   });
 
-  // 1) 대본 목록 화면 (1초)
-  await page.goto(url + '#/scripts');
-  await page.waitForTimeout(1000);
-
-  // 2) 데모 재생 화면으로 이동 (1.5초 대기 — 타이틀 표시)
+  // 1) 데모 재생 화면 — 앱 이름·UI가 첫 프레임에 보이게
   await page.goto(url + '#/demo');
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1500);  // 로딩 완료 대기
 
-  // 3) 4× 속도로 빠르게 넘어가기 — 4× 버튼 클릭
-  try {
-    await page.click('text=4×');
-    await page.waitForTimeout(400);
-  } catch {}
+  // 2) 4× 속도 선택 (버튼 텍스트 또는 data-speed 속성으로)
+  try { await page.click('[data-speed="4"]'); } catch {}
+  await page.waitForTimeout(2500);  // 4× 재생 중인 모습 2.5초 녹화
 
-  // 4) 데모가 끝날 때까지 최대 7초 대기 (또는 리포트 URL로 전환 감지)
+  // 3) 건너뛰기 → 리포트로 즉시 이동
+  try { await page.click('#d-skip'); } catch {}
+
+  // 4) 리포트 URL 감지 (최대 5초)
   let reportUrl = null;
-  for (let i = 0; i < 35; i++) {
+  for (let i = 0; i < 25; i++) {
     await page.waitForTimeout(200);
-    const href = page.url();
-    if (href.includes('#/report/')) { reportUrl = href; break; }
+    if (page.url().includes('#/report/')) { reportUrl = page.url(); break; }
   }
 
-  // 5) 리포트 화면 — 상단부터 타이밍 차트까지 천천히 스크롤 (5초)
+  // 5) 리포트: 점수 게이지 카운트업 → 지표 카드 → 대본 비교 → 슬라이드 차트
   if (reportUrl) {
-    await page.waitForTimeout(500);
-    // 점수 게이지 카운트업 대기
-    await page.waitForTimeout(800);
-    // 느린 스크롤 (5회, 각 300px씩)
-    for (let s = 0; s < 5; s++) {
-      await page.evaluate(() => window.scrollBy({ top: 320, behavior: 'smooth' }));
-      await page.waitForTimeout(600);
+    await page.waitForTimeout(2000);  // 게이지 카운트업 애니메이션
+    // 천천히 스크롤 (8회 × 350px = 2800px, 각 750ms)
+    for (let s = 0; s < 8; s++) {
+      await page.evaluate(() => window.scrollBy({ top: 350, behavior: 'smooth' }));
+      await page.waitForTimeout(750);
     }
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);   // 마지막 프레임 여운
   }
 
   // 녹화 종료

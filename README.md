@@ -16,7 +16,7 @@
 | 1 | [데모 체험](https://sungbin23.github.io/speech-coach/#/demo) | 샘플 세션 자동 재생 → 리포트로 이동 |
 | 2 | 리포트 탭 | 종합 점수 게이지 · 지표 카드 5개 · 슬라이드 타이밍 차트 |
 | 3 | 대본 비교 탭 | 일치(초록)/바꿔말함(노랑)/누락(빨강) 표시 |
-| 4 | [연습 기록](https://sungbin23.github.io/speech-coach/#/history) | 회차별 추이 그래프 |
+| 4 | [연습 기록](https://sungbin23.github.io/speech-coach/#/history) | 데모 3회 기록 미리 포함 — 추이 그래프 바로 확인 가능 (실제 연습 후 내 기록으로 대체) |
 | 5 | [기록.md](기록.md) | 단계별 개발 기록·의사결정·AI 협업 과정 |
 
 ---

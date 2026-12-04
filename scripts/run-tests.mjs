@@ -414,6 +414,23 @@ testTrue('[Bug1] refreshRoute 함수 exported', typeof refreshRoute === 'functio
   test('[Bug6] empty trailing → NOT improvised', false, rImprov0.improvised);
 }
 
+// ── 데모 기록 추이 고정 ──────────────────────────────────────────────────────
+const demoSessionsJson = JSON.parse(readFileSync('./data/demo/demo-sessions.json', 'utf-8'));
+testTrue('데모 세션 파일: 2개', demoSessionsJson.length === 2);
+const [ds1, ds2] = demoSessionsJson;
+testTrue('데모 세션 isDemo 플래그', ds1.isDemo === true && ds2.isDemo === true);
+testTrue('데모 세션 scriptId 일치', ds1.scriptId === 'demo_script_001' && ds2.scriptId === 'demo_script_001');
+
+// 3회차는 sample-session.json을 live 분석
+const demoResult3Live = analyzeSession(sampleSession, { content: sampleScript.content, slides: sampleScript.slides });
+const ds1s = ds1.analysis.scores.total, ds2s = ds2.analysis.scores.total, ds3s = demoResult3Live.scores.total;
+const ds1f = ds1.analysis.fillers.total, ds2f = ds2.analysis.fillers.total, ds3f = demoResult3Live.fillers.total;
+
+testTrue(`데모 추이 점수 상승: 1회(${ds1s}) < 2회(${ds2s})`, ds1s < ds2s);
+testTrue(`데모 추이 점수 상승: 2회(${ds2s}) < 3회(${ds3s})`, ds2s < ds3s);
+testTrue(`데모 추이 군말 감소: 1회(${ds1f}) > 2회(${ds2f})`, ds1f > ds2f);
+testTrue(`데모 추이 군말 감소: 2회(${ds2f}) > 3회(${ds3f})`, ds2f > ds3f);
+
 // ── 결과 출력 ────────────────────────────────────────────────────────────────
 console.log('');
 console.log(`결과: ${pass}/${pass + fail} 통과${fail > 0 ? ` (${fail}개 실패)` : ' (전체 통과)'}`);
@@ -422,5 +439,6 @@ console.log(`코칭: ${result.coaching.map(c => c.area + '(' + c.priority + ')')
 console.log(`성능: compareSlide(10문장) = ${elapsed}ms`);
 console.log(`실측2차 → 버그 충실도: ${Math.round(buggedResult.overallMatchRate*100)}% | 수정 충실도: ${Math.round(fixedResult.overallMatchRate*100)}% | 수정 SPM: ${fixedResult.spm}`);
 console.log(`합성픽스처 → 충실도: ${Math.round(result3.overallMatchRate*100)}% | 군말: ${result3.fillers.total}회 | SPM: ${result3.spm}`);
+console.log(`데모 추이 → 1회차: ${ds1s}점/${ds1f}군말 | 2회차: ${ds2s}점/${ds2f}군말 | 3회차: ${ds3s}점/${ds3f}군말`);
 
 process.exit(fail > 0 ? 1 : 0);
