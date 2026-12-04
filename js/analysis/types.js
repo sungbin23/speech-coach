@@ -13,6 +13,7 @@
  * @property {number}   endMs         - 세그먼트 종료 시각 (ms, 세션 기준)
  * @property {number}   slideIndex    - 발화 시점의 현재 슬라이드 인덱스
  * @property {string[]} interimTexts  - 이 resultIndex에 도착한 interim 텍스트 목록 (시간순)
+ * @property {Array<{t:number,text:string}>} [interimTimeline] - interim 도착 타임라인 [{t:ms, text}] (신규 녹음 전용)
  */
 
 /**

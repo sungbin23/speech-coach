@@ -10,7 +10,7 @@ import { detectPausesFromVolume, calcPauseScore } from '../js/analysis/pauseDete
 import { compareSlide, calcScriptMatchScore } from '../js/analysis/scriptMatcher.js';
 import { calcTotalScore, calcTimingScore } from '../js/analysis/scorer.js';
 import { analyzeSession } from '../js/analysis/index.js';
-import { SpeechRecognizer } from '../js/speech/recognizer.js';
+import { SpeechRecognizer, splitFinalAt } from '../js/speech/recognizer.js';
 import { readFileSync } from 'fs';
 
 let pass = 0, fail = 0;
@@ -321,6 +321,108 @@ testTrue('실측 2차 수정: 군말 total === instants+habits 합',
   testTrue('[치명2] stop() Promise 반환 (녹음 미시작 시)', r2 instanceof Promise);
 }
 
+// ── splitFinalAt 단독 테스트 ──────────────────────────────────────────────────
+{
+  // 정상 분할: snapText 길이 비율로 어절 경계 찾기
+  const idx1 = splitFinalAt(
+    '안녕하세요 저는 오늘 학습 파트너를',
+    '안녕하세요 저는 오늘',
+    { startMs: 0, splitMs: 5000, endMs: 12000 },
+  );
+  testTrue('splitFinalAt: 정상 분할 idx=3', idx1 === 3);
+
+  // 단어 1개 → 분할 불가
+  const idx2 = splitFinalAt('하나', '', { startMs: 0, splitMs: 500, endMs: 1000 });
+  testTrue('splitFinalAt: 단어 1개 → null', idx2 === null);
+
+  // snapText 없음 → 시간 비율 대체
+  const idx3 = splitFinalAt('하나 둘 셋 넷 다섯', '', { startMs: 0, splitMs: 5000, endMs: 10000 });
+  testTrue('splitFinalAt: snapText 없음 → 시간 비율 (0 < idx < 5)', idx3 !== null && idx3 > 0 && idx3 < 5);
+
+  // real-test-3 패턴: seg0이 슬라이드 1·2 경계(16.4s)를 넘어 33.9s에 확정되는 시나리오
+  const seg0Text = '안녕하세요 저는 오늘 생성형AI를 활용한 학습법을 발표하겠습니다 최근 AI도구가 발전하면서 학습환경이 변화했습니다 세가지 핵심활용법을 살펴보겠습니다 대표적인 생성형 AI 도구로는 채GPT 클로드 등이 있습니다 이 도구들은 대화형식으로 질문에 답하고 개념을 설명해줍니다 중요한 것은 학습파트너로 활용하는 것입니다';
+  const snapAtSlide1 = '안녕하세요 저는 오늘 생성형AI를 활용한 학습법을 발표하겠습니다 최근 AI도구가 발전하면서 학습환경이 변화했습니다 세가지 핵심활용법을 살펴보겠습니다';
+  const idxReal = splitFinalAt(seg0Text, snapAtSlide1, { startMs: 1439, splitMs: 16369, endMs: 33863 });
+  const wordsReal = seg0Text.split(/\s+/).filter(Boolean);
+  testTrue('splitFinalAt real-test-3 패턴: 유효한 분할 위치', idxReal !== null && idxReal > 0 && idxReal < wordsReal.length);
+  testTrue('splitFinalAt real-test-3 패턴: 앞부분에 도입부 포함', wordsReal.slice(0, idxReal).join(' ').includes('발표하겠습니다'));
+  testTrue('splitFinalAt real-test-3 패턴: 뒷부분에 슬라이드2 내용 포함', wordsReal.slice(idxReal).join(' ').includes('파트너'));
+}
+
+// ── markSlideBoundary 통합 테스트 ────────────────────────────────────────────
+{
+  let _onResultB = null, _onEndB = null;
+  if (typeof globalThis.window === 'undefined') globalThis.window = {};
+  globalThis.window.webkitSpeechRecognition = class {
+    constructor() { this.lang=''; this.continuous=false; this.interimResults=false; this.maxAlternatives=1; }
+    set onresult(fn) { _onResultB = fn; }
+    set onerror(fn)  {}
+    set onend(fn)    { _onEndB = fn; }
+    start() {}
+    stop()  { _onEndB?.(); }
+  };
+
+  const recBnd = new SpeechRecognizer();
+  const segsB  = [];
+  recBnd.onSegment = s => segsB.push(s);
+  let slideB = 0;
+  recBnd.start(() => slideB);
+
+  function fireBnd(resultIndex, entries) {
+    const results = { length: entries.length };
+    for (let i = 0; i < entries.length; i++)
+      results[i] = Object.assign([{ transcript: entries[i].text }], { isFinal: entries[i].final ?? false });
+    _onResultB?.({ resultIndex, results });
+  }
+
+  // 슬라이드 0에서 interim 시작
+  fireBnd(0, [{ text: '안녕하세요 저는 오늘', final: false }]);
+  // 슬라이드 1로 전환 — markSlideBoundary 호출
+  recBnd.markSlideBoundary(1);
+  slideB = 1;
+  // 슬라이드 경계를 넘는 final 도착
+  fireBnd(0, [{ text: '안녕하세요 저는 오늘 학습 파트너를', final: true }]);
+
+  testTrue('markSlideBoundary: 세그먼트 2개 발행', segsB.length === 2);
+  testTrue('markSlideBoundary: 첫 세그먼트 슬라이드0', segsB[0]?.slideIndex === 0);
+  testTrue('markSlideBoundary: 두 번째 세그먼트 슬라이드1', segsB[1]?.slideIndex === 1);
+  testTrue('markSlideBoundary: 첫 세그먼트에 도입부 포함', segsB[0]?.text.includes('안녕하세요'));
+  testTrue('markSlideBoundary: 두 번째 세그먼트에 뒷부분 포함', segsB[1]?.text.includes('파트너를'));
+  testTrue('markSlideBoundary: 첫 세그먼트 isFinal=true', segsB[0]?.isFinal === true);
+  testTrue('markSlideBoundary: interimTimeline 존재', Array.isArray(segsB[0]?.interimTimeline));
+}
+
+// ── stop() 시 synthetic final 발행 (interim만 있고 final 없이 종료) ────────────
+{
+  let _onResultS = null, _onEndS = null;
+  globalThis.window.webkitSpeechRecognition = class {
+    constructor() { this.lang=''; this.continuous=false; this.interimResults=false; this.maxAlternatives=1; }
+    set onresult(fn) { _onResultS = fn; }
+    set onerror(fn)  {}
+    set onend(fn)    { _onEndS = fn; }
+    start() {}
+    stop()  { _onEndS?.(); }
+  };
+
+  const recSyn = new SpeechRecognizer();
+  const segsSyn = [];
+  recSyn.onSegment = s => segsSyn.push(s);
+  recSyn.start(() => 0);
+
+  // interim만 발생, final 없음
+  const resultsS = { length: 1 };
+  resultsS[0] = Object.assign([{ transcript: '테스트 발화입니다' }], { isFinal: false });
+  _onResultS?.({ resultIndex: 0, results: resultsS });
+
+  // stop() 흉내: _onStopResolve 세팅 후 onend 발화
+  recSyn._onStopResolve = () => {};
+  _onEndS?.();
+
+  testTrue('stop() synthetic final: 세그먼트 1개 발행', segsSyn.length === 1);
+  testTrue('stop() synthetic final: 텍스트 보존', segsSyn[0]?.text === '테스트 발화입니다');
+  testTrue('stop() synthetic final: isFinal=true', segsSyn[0]?.isFinal === true);
+}
+
 // ── [치명5] 설정이 analyzeSession에 반영됨 ───────────────────────────────────
 {
   const strictResult = analyzeSession(sampleSession,
@@ -432,6 +534,9 @@ testTrue(`데모 추이 군말 감소: 1회(${ds1f}) > 2회(${ds2f})`, ds1f > ds
 testTrue(`데모 추이 군말 감소: 2회(${ds2f}) > 3회(${ds3f})`, ds2f > ds3f);
 
 // ── 실측 3차 회귀 테스트 (2026-12-04 실제 마이크 녹음, PDF 수치 기준) ───────────
+// 주의: real-test-3.json은 슬라이드 경계 분할(markSlideBoundary) 적용 전 녹음임.
+// interimTimeline/pendingSplits 없어 splitFinalAt 미적용 → 군말 1회(사실)는 오배정의 결과.
+// 이 테스트는 수정 전 동작을 기록용으로 보존; 재녹음 시 군말 0회 예상.
 const realTest3   = JSON.parse(readFileSync('./tests/fixtures/real-test-3.json', 'utf-8'));
 const snap3real   = { content: realTest3.scriptSnapshot.content, slides: realTest3.scriptSnapshot.slides };
 const rt3s        = realTest3.settingsSnapshot;

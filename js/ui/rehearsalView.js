@@ -264,6 +264,9 @@ export async function renderRehearsal(container, params) {
     const clamped = Math.max(0, Math.min(slides.length - 1, idx));
     if (clamped === curSlide) return;
 
+    // 슬라이드 전환 전에 진행 중인 interim 스냅샷 저장 → final 도착 시 텍스트 분할 배정
+    if (sessionStartMs) recognizer.markSlideBoundary(clamped);
+
     const activeNow = getActiveMs();
 
     // 현재 슬라이드 방문 종료
