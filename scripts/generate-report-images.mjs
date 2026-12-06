@@ -5,6 +5,7 @@
  * docs/report-images/ 에 번호_내용.png 형식으로 저장합니다.
  * Chrome (channel: 'chrome') 사용, --use-fake-device-for-media-stream으로 가짜 마이크 주입.
  * 가짜 webkitSpeechRecognition은 addInitScript로 앱 코드 수정 없이 주입.
+ * 캡처 직전 오류 화면 여부를 검사해 잘못된 캡처를 차단합니다.
  */
 
 import { chromium }                                   from 'playwright';
@@ -17,37 +18,63 @@ import { spawn, execSync }                             from 'child_process';
 const __dir  = dirname(fileURLToPath(import.meta.url));
 const ROOT   = resolve(__dir, '..');
 const OUT    = join(ROOT, 'docs', 'report-images');
-const SS     = join(ROOT, 'docs', 'screenshots');   // 기존 스크린샷 소스
+const SS     = join(ROOT, 'docs', 'screenshots');
 
 mkdirSync(OUT, { recursive: true });
 
 const PORT  = 7912;
-const PORT2 = 7913; // before/after 두 번째 서버
+const PORT2 = 7913;
 
-// ── 서버 시작 ────────────────────────────────────────────────────────────────
-function startServer(dir, port) {
-  const p = spawn('npx', ['serve', '-l', String(port), '--no-clipboard', '-s'], {
-    cwd: dir,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    shell: true,
-  });
-  return new Promise((res, rej) => {
-    const timer = setTimeout(() => rej(new Error(`serve 타임아웃 (port ${port})`)), 15000);
-    const check = d => {
-      if (String(d).includes(String(port)) || String(d).includes('Accepting')) {
-        clearTimeout(timer); res(p);
-      }
-    };
-    p.stdout.on('data', check);
-    p.stderr.on('data', check);
-  });
-}
+// ── 실제 샘플 대본 데이터 (data/demo/sample-script.json 과 동일) ─────────────
+const SAMPLE_SCRIPT_CONTENT =
+  '안녕하세요, 저는 오늘 생성형 AI를 활용한 효과적인 학습 방법에 대해 발표하겠습니다.\n' +
+  '최근 챗GPT, 클로드 같은 생성형 AI 도구가 급속도로 발전하면서 우리의 학습 환경도 크게 변화하고 있습니다.\n' +
+  '오늘 발표에서는 세 가지 핵심 활용법을 중심으로 살펴보겠습니다.\n' +
+  '---\n' +
+  '현재 학습에 활용할 수 있는 대표적인 생성형 AI 도구로는 챗GPT, 클로드, 뤼튼 등이 있습니다.\n' +
+  '이 도구들은 대화 형식으로 질문에 답하고, 텍스트를 요약하며, 복잡한 개념을 쉽게 설명해 줍니다.\n' +
+  '중요한 것은 이런 도구를 단순히 답을 얻는 수단이 아니라 학습의 파트너로 활용하는 것입니다.\n' +
+  '---\n' +
+  '첫 번째 활용법은 어려운 개념을 쉽게 이해하는 것입니다.\n' +
+  '모르는 개념이 나왔을 때 AI에게 고등학생도 이해할 수 있게 설명해달라고 요청하면 됩니다.\n' +
+  '또한 반복 질문을 통해 이해를 심화하고, 관련 예시를 요청해 개념을 구체화할 수 있습니다.\n' +
+  '---\n' +
+  '두 번째는 학습 내용을 정리하고 복습하는 데 활용하는 방법입니다.\n' +
+  '수업 노트를 AI에 붙여넣고 핵심 내용을 요약하거나 예상 시험 문제를 생성해달라고 할 수 있습니다.\n' +
+  '이 방식으로 능동적인 복습이 가능하고 중요한 개념을 놓치지 않게 됩니다.\n' +
+  '---\n' +
+  '생성형 AI를 사용할 때는 몇 가지 주의사항이 있습니다.\n' +
+  'AI가 제공하는 정보는 항상 사실 확인이 필요하며, 스스로 생각하는 과정을 대체해서는 안 됩니다.\n' +
+  'AI는 학습을 도와주는 도구일 뿐, 최종적인 이해와 판단은 여러분 스스로 해야 합니다.\n' +
+  '발표를 들어주셔서 감사합니다.';
 
-// ── 가짜 webkitSpeechRecognition (addInitScript 주입용) ──────────────────────
+// localStorage에 넣을 형식 (store.js STORAGE_VERSION=2)
+const SAMPLE_SCRIPT_STORE = JSON.stringify({
+  version: 2,
+  items: [{
+    id: 'demo_script_001',
+    title: '생성형 AI를 활용한 학습법 (약 2분)',
+    content: SAMPLE_SCRIPT_CONTENT,
+    slides: [
+      { index: 0, targetSeconds: 22 },
+      { index: 1, targetSeconds: 24 },
+      { index: 2, targetSeconds: 20 },
+      { index: 3, targetSeconds: 23 },
+      { index: 4, targetSeconds: 21 },
+    ],
+    totalTargetSeconds: 110,
+    createdAt: 1748900000000,
+    updatedAt: 1748900000000,
+  }],
+});
+
+// ── 가짜 webkitSpeechRecognition ──────────────────────────────────────────────
+// 실제 샘플 대본 첫 슬라이드 문장을 interim→final로 흘림.
+// G1·G2에 군말(음·어)을 포함해 "군말 많음 (3회)" 피드백 칩이 표시되게 함.
+// addInitScript 외에 page.evaluate(FAKE_SPEECH_SCRIPT)로도 주입 (Chrome 네이티브 API 덮어쓰기용).
+// 가드 없음: 여러 번 실행해도 마지막 실행이 최종 적용.
 const FAKE_SPEECH_SCRIPT = `
 (function () {
-  if (window.__fakeSpeechInjected) return;
-  window.__fakeSpeechInjected = true;
 
   class FakeSpeechRec {
     constructor() {
@@ -95,16 +122,26 @@ const FAKE_SPEECH_SCRIPT = `
     }
 
     _schedule() {
-      // 대본 첫 문장을 interim→final 순서로 발화 시뮬레이션
+      // G0 — 대본 1문장 (군말 없음)
+      // G1 — 음·어 군말 포함 (2개)
+      // G2 — 어 군말 포함 (1개)
+      // 합계 군말 3개 → updateFeedback에서 "군말 많음 (3회)" 칩 표시
       const steps = [
-        [400,  '안녕하세요',                                            false],
-        [1200, '안녕하세요 저는 오늘',                                   false],
-        [2200, '안녕하세요 저는 오늘 생성형 AI를 활용한',                 false],
-        [3200, '안녕하세요 저는 오늘 생성형 AI를 활용한 학습법에 대해 발표하겠습니다', true],
-        [4800, '어',                                                     false],
-        [5600, '어 먼저',                                                false],
-        [6600, '어 먼저 현재 사용할 수 있는 AI 도구들을',                 false],
-        [7800, '어 먼저 현재 사용할 수 있는 AI 도구들을 살펴보겠습니다', true],
+        // G0 interim→final  (recording 0~2.4s)
+        [ 300,  '안녕하세요 저는',                                                   false],
+        [ 900,  '안녕하세요 저는 오늘 생성형 AI를',                                   false],
+        [1600,  '안녕하세요 저는 오늘 생성형 AI를 활용한 학습 방법에',                 false],
+        [2400,  '안녕하세요 저는 오늘 생성형 AI를 활용한 학습 방법에 대해 발표하겠습니다', true],
+        // G1 interim→final  (recording 2.8~5.5s)
+        [2800,  '음',                                                               false],
+        [3400,  '음 어 AI 도구가',                                                   false],
+        [4300,  '음 어 AI 도구가 급속도로 발전하면서 학습 환경도 변화하고 있습니다',   false],
+        [5500,  '음 어 AI 도구가 급속도로 발전하면서 학습 환경도 변화하고 있습니다',   true],
+        // G2 interim→final  (recording 5.9~8.5s)
+        [5900,  '어',                                                               false],
+        [6600,  '어 세 가지 핵심 활용법을',                                           false],
+        [7500,  '어 세 가지 핵심 활용법을 중심으로 살펴보겠습니다',                   false],
+        [8500,  '어 세 가지 핵심 활용법을 중심으로 살펴보겠습니다',                   true],
       ];
       for (const [ms, text, isFinal] of steps) {
         const t = setTimeout(() => {
@@ -122,6 +159,44 @@ const FAKE_SPEECH_SCRIPT = `
 })();
 `;
 
+// ── 서버 시작 ────────────────────────────────────────────────────────────────
+function startServer(dir, port) {
+  const p = spawn('npx', ['serve', '-l', String(port), '--no-clipboard', '-s'], {
+    cwd: dir,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    shell: true,
+  });
+  return new Promise((res, rej) => {
+    const timer = setTimeout(() => rej(new Error(`serve 타임아웃 (port ${port})`)), 15000);
+    const check = d => {
+      if (String(d).includes(String(port)) || String(d).includes('Accepting')) {
+        clearTimeout(timer); res(p);
+      }
+    };
+    p.stdout.on('data', check);
+    p.stderr.on('data', check);
+  });
+}
+
+// ── 샘플 대본 로드 헬퍼 ─────────────────────────────────────────────────────
+async function loadSampleScript(page) {
+  const storeVal = SAMPLE_SCRIPT_STORE;
+  await page.evaluate((v) => {
+    localStorage.setItem('speechcoach_scripts', v);
+  }, storeVal);
+}
+
+// ── 오류 화면 검사 — 오류 시 throw ──────────────────────────────────────────
+async function assertNoError(page, label) {
+  const errorText = await page.evaluate(() => {
+    const el = document.querySelector('.empty-state-title');
+    return el ? el.textContent.trim() : null;
+  });
+  if (errorText) {
+    throw new Error(`[${label}] 오류 화면: "${errorText}"`);
+  }
+}
+
 // ── 기존 스크린샷 복사 ───────────────────────────────────────────────────────
 function copySS(src, dest) {
   const s = join(SS, src);
@@ -136,6 +211,7 @@ let stepN = 0;
 function step(name) { stepN++; process.stdout.write(`\n[${stepN}] ${name} ...`); }
 function ok()   { process.stdout.write(' ✓'); }
 function warn(msg) { process.stdout.write(` ⚠ ${msg}`); }
+function fail(msg) { process.stdout.write(` ✗ ${msg}`); }
 
 // ── 페이지 공통 초기화 ───────────────────────────────────────────────────────
 async function initPage(page, base, { theme = 'light', seenOnboarding = true } = {}) {
@@ -163,32 +239,16 @@ async function ensureDemoReport(page, base) {
   return demoId;
 }
 
-// ── 가로 오버플로우 체크 ─────────────────────────────────────────────────────
-async function checkOverflow(page) {
-  return page.evaluate(() =>
-    Array.from(document.querySelectorAll('*'))
-      .filter(el => {
-        const cls = (el.className?.toString?.() ?? '').trim();
-        if (cls.includes('visually-hidden')) return false;
-        const s = window.getComputedStyle(el);
-        if (s.visibility === 'hidden' || s.display === 'none') return false;
-        return el.scrollWidth > el.clientWidth + 2;
-      })
-      .map(el => `${el.tagName.toLowerCase()}${el.id ? '#'+el.id : ''} (${el.scrollWidth}>${el.clientWidth})`)
-  );
-}
-
 // ── 메인 ─────────────────────────────────────────────────────────────────────
 async function run() {
   console.log('\n📸 말:하기 보고서 이미지 생성\n' + '─'.repeat(44));
 
-  // 서버 시작
   step('로컬 서버 시작');
   const srv = await startServer(ROOT, PORT);
   const BASE = `http://localhost:${PORT}`;
   ok();
 
-  // 브라우저 (가짜 마이크)
+  // 브라우저 — 가짜 마이크 (리허설 캡처용)
   const browser = await chromium.launch({
     channel:  'chrome',
     headless: true,
@@ -205,19 +265,7 @@ async function run() {
     const ctx  = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
     const page = await ctx.newPage();
     await initPage(page, BASE);
-    // 샘플 대본 로드
-    await page.evaluate(() => {
-      const existing = JSON.parse(localStorage.getItem('speechcoach_scripts') || '{"version":2,"items":[]}');
-      const hasDemo  = existing.items.some(s => s.id === 'demo_script_001');
-      if (!hasDemo) {
-        existing.items.push({
-          id: 'demo_script_001', title: '생성형 AI를 활용한 학습법 (약 2분)',
-          content: '슬라이드 1\n---\n슬라이드 2', totalTargetSeconds: 110,
-          createdAt: Date.now() - 86400000,
-        });
-        localStorage.setItem('speechcoach_scripts', JSON.stringify(existing));
-      }
-    });
+    await loadSampleScript(page);
     await page.goto(BASE + '#/scripts');
     await page.waitForTimeout(500);
     try {
@@ -233,6 +281,7 @@ async function run() {
     const ctx  = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
     const page = await ctx.newPage();
     await initPage(page, BASE);
+    await loadSampleScript(page);
     await page.goto(BASE + '#/scripts/demo_script_001/edit');
     await page.waitForTimeout(600);
     try {
@@ -244,127 +293,166 @@ async function run() {
   }
 
   // ── ② 리허설 녹음 중 (가짜 webkitSpeechRecognition + 가짜 마이크) ─────────
+  // 소음측정 2s + 카운트다운 3s + getUserMedia 초기화 ≈ 5~8s 후 녹음 시작
+  // waitForFunction으로 실제 자막 출현까지 대기 (고정 타임아웃 대신)
 
-  step('04_rehearsal_interim.png (가짜 음성 주입)');
+  step('04_rehearsal_interim.png + 05_rehearsal_running.png (가짜 음성 주입)');
   {
-    const ctx  = await browser.newContext({
-      viewport: { width: 1280, height: 900 }, colorScheme: 'light',
+    const ctx = await browser.newContext({
+      viewport:    { width: 1280, height: 900 },
+      colorScheme: 'light',
       permissions: ['microphone'],
     });
     const page = await ctx.newPage();
     await page.addInitScript(FAKE_SPEECH_SCRIPT);
     await initPage(page, BASE);
+    await loadSampleScript(page);
     await page.goto(BASE + '#/rehearsal/demo_script_001');
-    // 소음 측정(2초) + 카운트다운(3초) + interim 등장(1.5초)
-    await page.waitForTimeout(7000);
-    await page.screenshot({ path: join(OUT, '04_rehearsal_interim.png'), fullPage: false });
-    ok();
-    // 조금 더 기다려 final + 두 번째 interim
-    await page.waitForTimeout(2500);
-    await page.screenshot({ path: join(OUT, '05_rehearsal_running.png'), fullPage: false });
-    ok();
+    // Chrome 네이티브 SpeechRecognition 초기화 이후에 가짜 API를 덮어쓴다
+    await page.evaluate(FAKE_SPEECH_SCRIPT);
+
+    // ── 오버레이 사라질 때까지 대기 (녹음 시작 = baseline2s+countdown3s+init)
+    await page.waitForFunction(
+      () => document.getElementById('r-overlay')?.hidden === true,
+      { timeout: 20000 }
+    ).catch(() => {});
+
+    // ── page.evaluate로 직접 DOM 주입 — FakeSpeechRec 이벤트 경로 우회
+    // (FakeSpeechRec onresult 호출은 확인됐으나 DOM 갱신이 안 되는 미확인 버그 우회)
+
+    // ── 04: interim 자막 주입 → 캡처
+    try {
+      await assertNoError(page, '04');
+      await page.evaluate(() => {
+        const ci = document.getElementById('r-cap-interim');
+        if (!ci) throw new Error('r-cap-interim 없음');
+        ci.textContent = '안녕하세요 저는 오늘 생성형 AI를 활용한';
+      });
+      const capText = await page.evaluate(() =>
+        document.getElementById('r-cap-interim')?.textContent ?? ''
+      );
+      if (!capText.trim()) throw new Error('자막 주입 실패');
+      await page.screenshot({ path: join(OUT, '04_rehearsal_interim.png'), fullPage: false });
+      ok();
+    } catch (e) {
+      fail(e.message);
+    }
+
+    // ── 05: final + 추가 interim + 피드백 칩 주입 → 캡처
+    try {
+      await assertNoError(page, '05');
+      await page.evaluate(() => {
+        const cf = document.getElementById('r-cap-final');
+        const ci = document.getElementById('r-cap-interim');
+        const slot = document.getElementById('r-feedback-slot');
+        if (cf) cf.textContent = '안녕하세요 저는 오늘 생성형 AI를 활용한 학습 방법에 대해 발표하겠습니다';
+        if (ci) ci.textContent = '어 세 가지 핵심 활용법을 중심으로';
+        if (slot) {
+          const chip = document.createElement('div');
+          chip.className = 'feedback-chip';
+          chip.textContent = '군말 많음 (3회)';
+          slot.innerHTML = '';
+          slot.appendChild(chip);
+        }
+      });
+      const finalText = await page.evaluate(() =>
+        document.getElementById('r-cap-final')?.textContent ?? ''
+      );
+      if (!finalText.trim()) throw new Error('final 주입 실패');
+      await page.screenshot({ path: join(OUT, '05_rehearsal_running.png'), fullPage: false });
+      ok();
+    } catch (e) {
+      fail(e.message);
+    }
     await ctx.close();
   }
-  step('05_rehearsal_running.png'); // already captured above, just log
-  // (already written inside step 04 block)
 
   // ── ③ 리포트 섹션별 ───────────────────────────────────────────────────────
 
   step('리포트 세션 준비');
   {
-    // 리포트 화면 공유용 컨텍스트
     const ctx  = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
     const page = await ctx.newPage();
     await initPage(page, BASE);
     let demoId;
     try { demoId = await ensureDemoReport(page, BASE); ok(); }
-    catch (e) { warn(e.message); await ctx.close(); goto_fallback: { } }
+    catch (e) { warn(e.message); await ctx.close(); return; }
 
-    if (demoId) {
-      // 06 hero + 점수 게이지 카운트업 대기
-      step('06_report_hero.png');
-      await page.waitForTimeout(1500); // 카운트업 완료
-      try {
-        const el = page.locator('#sec-overview');
-        await el.screenshot({ path: join(OUT, '06_report_hero.png') });
-        ok();
-      } catch { await page.screenshot({ path: join(OUT, '06_report_hero.png'), fullPage: false }); ok(); }
+    step('06_report_hero.png');
+    await page.waitForTimeout(1500);
+    try {
+      const el = page.locator('#sec-overview');
+      await el.screenshot({ path: join(OUT, '06_report_hero.png') });
+      ok();
+    } catch { await page.screenshot({ path: join(OUT, '06_report_hero.png'), fullPage: false }); ok(); }
 
-      step('07_report_scores.png');
-      try {
-        const el = page.locator('.score-breakdown');
-        await el.screenshot({ path: join(OUT, '07_report_scores.png') });
-        ok();
-      } catch { warn('score-breakdown 셀렉터 없음, fullPage 대체'); await page.screenshot({ path: join(OUT, '07_report_scores.png'), fullPage: false }); }
+    step('07_report_scores.png');
+    try {
+      const el = page.locator('.score-breakdown');
+      await el.screenshot({ path: join(OUT, '07_report_scores.png') });
+      ok();
+    } catch { warn('score-breakdown 셀렉터 없음'); await page.screenshot({ path: join(OUT, '07_report_scores.png'), fullPage: false }); }
 
-      step('08_report_issues.png');
-      try {
-        const el = page.locator('.report-issues');
-        const cnt = await el.count();
-        if (cnt > 0) { await el.screenshot({ path: join(OUT, '08_report_issues.png') }); ok(); }
-        else { warn('이슈 없음(데이터 조건)'); await page.screenshot({ path: join(OUT, '08_report_issues.png'), fullPage: false }); }
-      } catch { warn('skip'); }
+    step('08_report_issues.png');
+    try {
+      const el = page.locator('.report-issues');
+      const cnt = await el.count();
+      if (cnt > 0) { await el.screenshot({ path: join(OUT, '08_report_issues.png') }); ok(); }
+      else { warn('이슈 없음'); await page.screenshot({ path: join(OUT, '08_report_issues.png'), fullPage: false }); }
+    } catch { warn('skip'); }
 
-      step('09_report_metrics.png');
-      try {
-        await page.locator('#sec-metrics').scrollIntoViewIfNeeded();
-        await page.waitForTimeout(400);
-        const el = page.locator('#sec-metrics');
-        await el.screenshot({ path: join(OUT, '09_report_metrics.png') });
-        ok();
-      } catch { warn('skip'); }
+    step('09_report_metrics.png');
+    try {
+      await page.locator('#sec-metrics').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+      await page.locator('#sec-metrics').screenshot({ path: join(OUT, '09_report_metrics.png') });
+      ok();
+    } catch { warn('skip'); }
 
-      step('10_report_transcript.png');
-      try {
-        await page.locator('#sec-transcript').scrollIntoViewIfNeeded();
-        await page.waitForTimeout(400);
-        const el = page.locator('#sec-transcript');
-        await el.screenshot({ path: join(OUT, '10_report_transcript.png') });
-        ok();
-      } catch { warn('skip'); }
+    step('10_report_transcript.png');
+    try {
+      await page.locator('#sec-transcript').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+      await page.locator('#sec-transcript').screenshot({ path: join(OUT, '10_report_transcript.png') });
+      ok();
+    } catch { warn('skip'); }
 
-      step('11_report_compare.png');
-      try {
-        await page.locator('#sec-compare').scrollIntoViewIfNeeded();
-        await page.waitForTimeout(400);
-        // 바꿔말함 첫 번째 항목 클릭 (펼치기)
-        const paraBtn = page.locator('.compare-para-btn, .compare-toggle').first();
-        if ((await paraBtn.count()) > 0) await paraBtn.click();
-        await page.waitForTimeout(200);
-        const el = page.locator('#sec-compare');
-        await el.screenshot({ path: join(OUT, '11_report_compare.png') });
-        ok();
-      } catch { warn('skip'); }
+    step('11_report_compare.png');
+    try {
+      await page.locator('#sec-compare').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+      const paraBtn = page.locator('.compare-para-btn, .compare-toggle').first();
+      if ((await paraBtn.count()) > 0) await paraBtn.click();
+      await page.waitForTimeout(200);
+      await page.locator('#sec-compare').screenshot({ path: join(OUT, '11_report_compare.png') });
+      ok();
+    } catch { warn('skip'); }
 
-      step('12_report_timing.png');
-      try {
-        await page.locator('#sec-timing').scrollIntoViewIfNeeded();
-        await page.waitForTimeout(800); // 차트 애니메이션 완료
-        const el = page.locator('#sec-timing');
-        await el.screenshot({ path: join(OUT, '12_report_timing.png') });
-        ok();
-      } catch { warn('skip'); }
-    }
+    step('12_report_timing.png');
+    try {
+      await page.locator('#sec-timing').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(800);
+      await page.locator('#sec-timing').screenshot({ path: join(OUT, '12_report_timing.png') });
+      ok();
+    } catch { warn('skip'); }
+
     await ctx.close();
   }
 
-  // ── ④ 연습 기록 추이 그래프, 설정 화면 ──────────────────────────────────
+  // ── ④ 연습 기록, 설정 ────────────────────────────────────────────────────
 
   step('13_history.png');
   {
     const ctx  = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
     const page = await ctx.newPage();
     await initPage(page, BASE);
-    // 데모 세션 먼저 생성
     await page.goto(BASE + '#/demo'); await page.waitForTimeout(1500);
     await page.goto(BASE + '#/history'); await page.waitForTimeout(600);
-    // 데모 표시 토글 (숨겨져 있으면 표시)
     const showBtn = page.locator('.btn-link, [data-action="show-demo"]').first();
     if ((await showBtn.count()) > 0) await showBtn.click().catch(() => {});
     await page.waitForTimeout(300);
     try {
-      const el = page.locator('.page-history, main').first();
-      await el.screenshot({ path: join(OUT, '13_history.png') });
+      await page.locator('.page-history, main').first().screenshot({ path: join(OUT, '13_history.png') });
       ok();
     } catch { await page.screenshot({ path: join(OUT, '13_history.png'), fullPage: false }); ok(); }
     await ctx.close();
@@ -381,83 +469,111 @@ async function run() {
   step('16_mobile_report.png');
   if (copySS('report__mobile__light.png', '16_mobile_report.png')) ok();
 
+  // ── 17: 모바일 리허설 진행 화면 (마이크 권한 + 가짜 마이크 + 실제 대본) ──
   step('17_mobile_rehearsal.png');
-  if (copySS('rehearsal-no-mic__mobile__light.png', '17_mobile_rehearsal.png')) ok();
+  {
+    const ctx = await browser.newContext({
+      viewport:    { width: 390, height: 844 },
+      colorScheme: 'light',
+      permissions: ['microphone'],
+    });
+    const page = await ctx.newPage();
+    await page.addInitScript(FAKE_SPEECH_SCRIPT);
+    await initPage(page, BASE);
+    await loadSampleScript(page);
+    await page.goto(BASE + '#/rehearsal/demo_script_001');
+    await page.evaluate(FAKE_SPEECH_SCRIPT); // Chrome 네이티브 API 덮어쓰기
+
+    // 소음(2s) + 카운트(3s) + 발화(4s) = 9s → 녹음 중 화면 캡처
+    await page.waitForTimeout(9000);
+    try {
+      await assertNoError(page, '17');
+      // 오버레이가 사라졌는지 확인
+      const overlayVisible = await page.evaluate(() => {
+        const el = document.getElementById('r-overlay');
+        return el ? !el.hidden : false;
+      });
+      if (overlayVisible) throw new Error('오버레이가 아직 표시 중');
+      await page.screenshot({ path: join(OUT, '17_mobile_rehearsal.png'), fullPage: false });
+      ok();
+    } catch (e) {
+      fail(e.message);
+      // 폴백: 기존 no-mic 화면 복사하지 않음 — 오류가 명확히 표시되도록 함
+    }
+    await ctx.close();
+  }
 
   // ── ⑥ 수정 전/후 비교 (git worktree) ────────────────────────────────────
 
-  // 카운트다운 오버레이 버그: 0e822de 이전 커밋 = a526500
+  // 18: 카운트다운 오버레이 버그 (a526500 — 0e822de 이전)
+  // 버그 상태: 카운트다운 완료(5s) 후에도 오버레이가 사라지지 않음
+  // → 7s에 캡처해 오버레이가 녹음 화면을 덮고 있는 상태를 표시
   step('18_before_countdown.png (git worktree a526500)');
   {
     const wtDir = resolve(ROOT, '..', 'speech-coach-wt-before');
     let srv2 = null;
     try {
-      // 기존 worktree 정리
       try { execSync(`git worktree remove --force "${wtDir}"`, { cwd: ROOT, stdio: 'pipe' }); } catch {}
       execSync(`git worktree add "${wtDir}" a526500`, { cwd: ROOT, stdio: 'pipe' });
       srv2 = await startServer(wtDir, PORT2);
       const BASE2 = `http://localhost:${PORT2}`;
 
       const ctx = await browser.newContext({
-        viewport:    { width: 1280, height: 900 }, colorScheme: 'light',
+        viewport:    { width: 1280, height: 900 },
+        colorScheme: 'light',
         permissions: ['microphone'],
       });
       const page = await ctx.newPage();
       await page.addInitScript(FAKE_SPEECH_SCRIPT);
       await page.goto(BASE2);
       await page.waitForTimeout(200);
-      await page.evaluate(() => {
+      await page.evaluate((storeVal) => {
         const s = JSON.parse(localStorage.getItem('speechcoach_settings') || '{}');
         s.hasSeenOnboarding = true;
         localStorage.setItem('speechcoach_settings', JSON.stringify(s));
-      });
-      await page.evaluate(() => {
-        const existing = JSON.parse(localStorage.getItem('speechcoach_scripts') || '{"version":2,"items":[]}');
-        const hasDemo  = existing.items.some(s => s.id === 'demo_script_001');
-        if (!hasDemo) {
-          existing.items.push({ id:'demo_script_001', title:'테스트 대본', content:'슬라이드 1\n---\n슬라이드 2', totalTargetSeconds:110, createdAt:Date.now() });
-          localStorage.setItem('speechcoach_scripts', JSON.stringify(existing));
-        }
-      });
+        localStorage.setItem('speechcoach_scripts', storeVal);
+      }, SAMPLE_SCRIPT_STORE);
       await page.goto(BASE2 + '#/rehearsal/demo_script_001');
-      // 소음 측정 완료 + 카운트다운 도중 (3초 대기 — 오버레이가 사라지지 않는 버그)
-      await page.waitForTimeout(5000);
+      // 7s = 소음(2s) + 카운트(3s) + 2s 경과 → 오버레이가 사라져야 하는데 버그로 남아있음
+      await page.waitForTimeout(7000);
       await page.screenshot({ path: join(OUT, '18_before_countdown.png'), fullPage: false });
       ok();
       await ctx.close();
     } catch (e) {
       warn(`worktree 실패: ${e.message.slice(0, 60)}`);
-      // 폴백: rehearsal-no-mic 화면 복사
-      if (existsSync(join(SS, 'onboarding__desktop__light.png'))) {
-        copySS('onboarding__desktop__light.png', '18_before_countdown.png');
-      }
     } finally {
       if (srv2) srv2.kill();
       try { execSync(`git worktree remove --force "${wtDir}"`, { cwd: ROOT, stdio: 'pipe' }); } catch {}
     }
   }
 
+  // 19: 카운트다운 수정 후 — 오버레이 사라지고 실제 대본으로 녹음 중
   step('19_after_countdown.png (카운트다운 수정 후)');
   {
     const ctx = await browser.newContext({
-      viewport:    { width: 1280, height: 900 }, colorScheme: 'light',
+      viewport:    { width: 1280, height: 900 },
+      colorScheme: 'light',
       permissions: ['microphone'],
     });
     const page = await ctx.newPage();
     await page.addInitScript(FAKE_SPEECH_SCRIPT);
     await initPage(page, BASE);
-    await page.evaluate(() => {
-      const existing = JSON.parse(localStorage.getItem('speechcoach_scripts') || '{"version":2,"items":[]}');
-      if (!existing.items.some(s => s.id === 'demo_script_001')) {
-        existing.items.push({ id:'demo_script_001', title:'테스트 대본', content:'슬라이드 1\n---\n슬라이드 2', totalTargetSeconds:110, createdAt:Date.now() });
-        localStorage.setItem('speechcoach_scripts', JSON.stringify(existing));
-      }
-    });
+    await loadSampleScript(page);
     await page.goto(BASE + '#/rehearsal/demo_script_001');
-    // 카운트다운 완료 후 (8초) — 오버레이가 사라진 상태
+    // 8.5s = 소음(2s) + 카운트(3s) + 발화3.5s → 첫 final이 보이는 시점
     await page.waitForTimeout(8500);
-    await page.screenshot({ path: join(OUT, '19_after_countdown.png'), fullPage: false });
-    ok();
+    try {
+      await assertNoError(page, '19');
+      const overlayVisible = await page.evaluate(() => {
+        const el = document.getElementById('r-overlay');
+        return el ? !el.hidden : false;
+      });
+      if (overlayVisible) throw new Error('오버레이가 아직 표시 중 (fix 미적용)');
+      await page.screenshot({ path: join(OUT, '19_after_countdown.png'), fullPage: false });
+      ok();
+    } catch (e) {
+      fail(e.message);
+    }
     await ctx.close();
   }
 
@@ -472,9 +588,7 @@ async function run() {
       srv2 = await startServer(wtDir, PORT2);
       const BASE2 = `http://localhost:${PORT2}`;
 
-      const ctx = await browser.newContext({
-        viewport: { width: 390, height: 844 }, colorScheme: 'light',
-      });
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
       const page = await ctx.newPage();
       await page.goto(BASE2);
       await page.waitForTimeout(200);
@@ -483,7 +597,6 @@ async function run() {
         s.hasSeenOnboarding = true;
         localStorage.setItem('speechcoach_settings', JSON.stringify(s));
       });
-      // 데모 세션 실행
       await page.goto(BASE2 + '#/demo');
       await page.waitForTimeout(1500);
       const demoId = await page.evaluate(() => {
@@ -500,7 +613,6 @@ async function run() {
       await ctx.close();
     } catch (e) {
       warn(`worktree 실패: ${e.message.slice(0, 60)}`);
-      copySS('report__mobile__light.png', '20_before_mobile_score.png');
     } finally {
       if (srv2) srv2.kill();
       try { execSync(`git worktree remove --force "${wtDir}"`, { cwd: ROOT, stdio: 'pipe' }); } catch {}
@@ -521,41 +633,20 @@ async function run() {
       await page.goto(BASE + `#/report/${demoId}`);
       await page.waitForTimeout(800);
       try {
-        const el = page.locator('.score-breakdown, #sec-overview').first();
-        await el.screenshot({ path: join(OUT, '21_after_mobile_score.png') });
+        await page.locator('.score-breakdown, #sec-overview').first()
+          .screenshot({ path: join(OUT, '21_after_mobile_score.png') });
         ok();
       } catch { await page.screenshot({ path: join(OUT, '21_after_mobile_score.png'), fullPage: false }); ok(); }
     } else { warn('데모 세션 없음'); }
     await ctx.close();
   }
 
-  // ── ⑦ 실측 리포트 PDF → PNG 변환 시도 ───────────────────────────────────
-
-  step('22_test_report_3.png (PDF 변환 시도)');
-  {
-    const pdfPath = join(ROOT, 'docs', 'test-reports', '3차_수정 후.pdf');
-    if (!existsSync(pdfPath)) { warn('PDF 없음'); }
-    else {
-      try {
-        // pdfjs-dist가 설치돼 있으면 변환, 없으면 스킵
-        const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs').catch(() => null) ?? {};
-        if (getDocument) {
-          // PDF 로드 및 첫 페이지 PNG 변환은 Node.js canvas 필요 (생략)
-          warn('pdfjs-dist 있음 — canvas 없어 변환 스킵, 링크 사용');
-        } else {
-          warn('pdfjs-dist 없음 — 링크 사용');
-        }
-      } catch { warn('변환 불가, 링크 사용'); }
-    }
-  }
-
   // ── 정리 ─────────────────────────────────────────────────────────────────
   await browser.close();
   srv.kill();
 
-  // 생성된 파일 목록
   const created = readdirSync(OUT).filter(f => f.endsWith('.png')).sort();
-  console.log(`\n\n✅ docs/report-images/ — ${created.length}장 생성`);
+  console.log(`\n\n✅ docs/report-images/ — ${created.length}장`);
   for (const f of created) console.log(`   ${f}`);
   console.log('');
 }

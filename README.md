@@ -7,7 +7,8 @@
 [![라이선스](https://img.shields.io/badge/라이선스-MIT-lightgrey)](LICENSE)
 
 **[▶ 바로 체험하기](https://sungbin23.github.io/speech-coach/#/demo)** (Chrome 없이도 샘플 세션으로 전체 기능 체험 가능)  
-**[🎤 직접 연습 시작](https://sungbin23.github.io/speech-coach/)** (Chrome + 마이크 필요)
+**[🎤 직접 연습 시작](https://sungbin23.github.io/speech-coach/)** (Chrome + 마이크 필요)  
+**[📄 발표 자료(PDF)](docs/presentation/223621_이성빈_개인텀프로젝트_발표자료.pdf)**
 
 인공지능활용실습 개인 텀프로젝트 — Claude Code · Claude 웹과 협업하여 개발.
 
@@ -420,7 +421,7 @@ node scripts/screenshot.mjs
 | 멈춤 | — | — | **0회** |
 | 대본 충실도 | — | 12% | **49%** |
 
-※ 군말 1회는 슬라이드 경계 넘김 오배정의 결과 (11단계 `splitFinalAt`으로 수정, 재녹음 시 0회 예상).
+※ 군말 1회는 슬라이드 경계 넘김 오배정의 결과 (11단계 `splitFinalAt`으로 수정).
 
 PDF 원본: [2차 실측](docs/test-reports/2차_수정전.pdf) · [3차 실측](docs/test-reports/3차_수정%20후.pdf)
 
