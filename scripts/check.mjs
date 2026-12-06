@@ -4,6 +4,7 @@
  *
  * 1) js/ 아래 모든 .js 파일에 `node --check` 실행 → 문법 오류 감지
  * 2) 각 파일의 import 경로가 실제로 존재하는지 확인
+ * 3) README.md 의 모든 링크·이미지 경로가 실제로 존재하는지 확인
  * 오류가 하나라도 있으면 exit code 1로 종료합니다.
  */
 
@@ -99,6 +100,53 @@ for (const file of files) {
 
 console.log(`\n${BOLD}결과: ${passed}/${files.length} 통과${failed > 0 ? ` | ${RED}${failed}개 오류${RESET}` : ''}${RESET}\n`);
 
-if (failed > 0) {
+// ── README.md 링크·이미지 경로 검사 ─────────────────────────────────────────
+const README_PATH = join(PROJECT_ROOT, 'README.md');
+let readmeFailed = 0;
+
+if (existsSync(README_PATH)) {
+  const readmeSrc = readFileSync(README_PATH, 'utf8');
+
+  // 로컬 이미지 경로: ![...](경로) — http로 시작하지 않는 것만
+  const IMG_RE  = /!\[[^\]]*\]\(([^)]+)\)/g;
+  // 로컬 링크: [...](경로) — http로 시작하지 않고 # 앵커도 아닌 것
+  const LINK_RE = /(?<!!)\[[^\]]*\]\(([^)]+)\)/g;
+
+  const readmeDir = dirname(README_PATH);
+  const readmeErrors = [];
+
+  let m;
+  IMG_RE.lastIndex = 0;
+  while ((m = IMG_RE.exec(readmeSrc)) !== null) {
+    const p = m[1].split(' ')[0]; // 타이틀 제거
+    if (p.startsWith('http')) continue;
+    const abs = resolve(readmeDir, decodeURIComponent(p));
+    if (!existsSync(abs)) readmeErrors.push(`이미지 없음: ${p}`);
+  }
+
+  LINK_RE.lastIndex = 0;
+  while ((m = LINK_RE.exec(readmeSrc)) !== null) {
+    const raw = m[1].split(' ')[0];
+    if (raw.startsWith('http') || raw.startsWith('#') || raw.startsWith('mailto')) continue;
+    const p = raw.split('#')[0]; // strip fragment anchor
+    if (!p) continue; // pure anchor after stripping
+    const abs = resolve(readmeDir, decodeURIComponent(p));
+    if (!existsSync(abs)) readmeErrors.push(`링크 없음: ${p}`);
+  }
+
+  if (readmeErrors.length === 0) {
+    console.log(`${GREEN}✓${RESET} README.md 링크·이미지 경로 (${readmeErrors.length}개 오류)\n`);
+  } else {
+    readmeFailed = readmeErrors.length;
+    console.log(`${RED}✗${RESET} README.md 링크·이미지 경로 오류 ${readmeFailed}개`);
+    readmeErrors.forEach(e => console.log(`  ${RED}${e}${RESET}`));
+    console.log('');
+  }
+} else {
+  console.log(`${RED}✗${RESET} README.md 없음\n`);
+  readmeFailed++;
+}
+
+if (failed > 0 || readmeFailed > 0) {
   process.exit(1);
 }
