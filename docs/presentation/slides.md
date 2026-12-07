@@ -177,21 +177,25 @@ style: |
 
 ## 서비스 흐름 — 대본 → 리허설 → 리포트 → 기록
 
-<div class="img-row">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px">
   <div style="text-align:center">
-    <img src="../report-images/02_scripts_list.png" alt="대본 목록">
+    <img src="../report-images/02_scripts_list.png" alt="대본 목록"
+         style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
     <div style="font-size:14px;color:#888;margin-top:4px">① 대본 목록</div>
   </div>
   <div style="text-align:center">
-    <img src="../report-images/05_rehearsal_running.png" alt="리허설">
+    <img src="../report-images/05_rehearsal_running.png" alt="리허설"
+         style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
     <div style="font-size:14px;color:#888;margin-top:4px">② 리허설</div>
   </div>
   <div style="text-align:center">
-    <img src="../report-images/06_report_hero.png" alt="리포트">
+    <img src="../report-images/06_report_hero.png" alt="리포트"
+         style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
     <div style="font-size:14px;color:#888;margin-top:4px">③ 리포트</div>
   </div>
   <div style="text-align:center">
-    <img src="../report-images/13_history.png" alt="기록">
+    <img src="../report-images/13_history.png" alt="기록"
+         style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
     <div style="font-size:14px;color:#888;margin-top:4px">④ 기록</div>
   </div>
 </div>
@@ -204,7 +208,7 @@ style: |
 
 <div style="display:flex;gap:24px;align-items:flex-start;margin-top:12px">
   <div style="flex:1">
-    <img src="../report-images/05_rehearsal_running.png" alt="리허설 running" style="width:100%;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
+    <img src="../report-images/05_rehearsal_running.png" alt="리허설 running" style="width:100%;max-height:390px;object-fit:contain;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
   </div>
   <div style="flex:1;font-size:19px">
 
@@ -230,10 +234,10 @@ style: |
 
 <div style="display:flex;gap:20px;align-items:flex-start;margin-top:12px">
   <div style="flex:1">
-    <img src="../report-images/06_report_hero.png" alt="리포트 hero" style="width:100%;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
+    <img src="../report-images/06_report_hero.png" alt="리포트 hero" style="width:100%;max-height:360px;object-fit:contain;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
   </div>
   <div style="flex:1">
-    <img src="../report-images/08_report_issues.png" alt="가장 먼저 고칠 점" style="width:100%;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
+    <img src="../report-images/08_report_issues.png" alt="가장 먼저 고칠 점" style="width:100%;max-height:360px;object-fit:contain;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
   </div>
 </div>
 
@@ -247,11 +251,11 @@ style: |
 
 <div style="display:flex;gap:20px;align-items:flex-start;margin-top:8px">
   <div style="flex:1.2">
-    <img src="../report-images/11_report_compare.png" alt="대본 비교" style="width:100%;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
+    <img src="../report-images/11_report_compare.png" alt="대본 비교" style="width:100%;max-height:380px;object-fit:contain;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
     <div style="font-size:14px;color:#888;margin-top:4px;text-align:center">대본 비교 — 일치(초록)/바꿔말함(노랑)/누락(빨강)</div>
   </div>
   <div style="flex:1">
-    <img src="../report-images/12_report_timing.png" alt="슬라이드 타이밍" style="width:100%;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
+    <img src="../report-images/12_report_timing.png" alt="슬라이드 타이밍" style="width:100%;max-height:380px;object-fit:contain;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.12)">
     <div style="font-size:14px;color:#888;margin-top:4px;text-align:center">슬라이드별 시간 배분 차트</div>
   </div>
 </div>
@@ -262,20 +266,10 @@ style: |
 
 ## 시스템 구조 — 순수 JS SPA, 외부 서버 없음
 
-```
-마이크 입력
-  ├── Web Speech API → 음성 인식 결과 (segments)
-  └── Web Audio API  → RMS 음량 프레임 (volumeFrames)
-         ↓ rawSession (segments + volumeFrames + slideTimings)
-  분석 엔진 (analyzeSession)
-  ├── speedAnalyzer  — 대본 기준 SPM 보정
-  ├── fillerDetector — 오탐 방지 · 대본 단어 차감
-  ├── pauseDetector  — RMS 임계값 기반 2초↑ 감지
-  ├── scriptMatcher  — Levenshtein + bigram Dice 하이브리드
-  └── slideTiming    — 목표 대비 실제 편차
-         ↓ AnalysisResult (종합 100점)
-  결과 리포트 (#/report/:id) + localStorage 세션 저장
-```
+<div style="margin-top:12px">
+  <img src="./system-diagram.png" alt="시스템 구조도"
+       style="width:100%;max-height:420px;object-fit:contain;border-radius:8px">
+</div>
 
 <p class="note">바닐라 JS ES Modules · Chrome Web Speech API · Chart.js 4.4.0 · GitHub Pages 배포</p>
 

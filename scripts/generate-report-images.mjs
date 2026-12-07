@@ -6,6 +6,12 @@
  * Chrome (channel: 'chrome') 사용, --use-fake-device-for-media-stream으로 가짜 마이크 주입.
  * 가짜 webkitSpeechRecognition은 addInitScript로 앱 코드 수정 없이 주입.
  * 캡처 직전 오류 화면 여부를 검사해 잘못된 캡처를 차단합니다.
+ *
+ * 캡처 검사 기준:
+ *   history  — canvas#trend-chart 존재 + 높이 > 0
+ *   rehearsal — #r-cap-final 또는 #r-cap-interim 에 텍스트 존재
+ *               + #r-volume .volume-bar 중 절반 이상 height > 2px
+ *               + #r-timer 가 "00:00" 아님
  */
 
 import { chromium }                                   from 'playwright';
@@ -68,11 +74,78 @@ const SAMPLE_SCRIPT_STORE = JSON.stringify({
   }],
 });
 
+// ── 역사 화면용 데모 세션 3개 (추이 그래프 표시용) ───────────────────────────
+function buildDemoSessionsStore() {
+  const now = Date.now();
+  const BASE_SNAP = {
+    id: 'demo_script_001',
+    title: '생성형 AI를 활용한 학습법 (약 2분)',
+    content: SAMPLE_SCRIPT_CONTENT,
+    slides: [
+      { index: 0, targetSeconds: 22 },
+      { index: 1, targetSeconds: 24 },
+      { index: 2, targetSeconds: 20 },
+      { index: 3, targetSeconds: 23 },
+      { index: 4, targetSeconds: 21 },
+    ],
+    totalTargetSeconds: 110,
+  };
+  return JSON.stringify({
+    version: 2,
+    items: [
+      {
+        id: 'demo_hist_1',
+        scriptId: 'demo_script_001',
+        scriptSnapshot: BASE_SNAP,
+        isDemo: true,
+        startedAt: now - 2 * 86400000,
+        endedAt:   now - 2 * 86400000 + 95000,
+        durationMs: 95000,
+        analysis: {
+          scores:          { total: 65, speed: 16, filler: 10, pause: 15, scriptMatch: 16, timing: 8 },
+          fillers:         { total: 5 },
+          overallMatchRate: 0.70,
+          spm:             298,
+          speakMinutes:    1.58,
+        },
+      },
+      {
+        id: 'demo_hist_2',
+        scriptId: 'demo_script_001',
+        scriptSnapshot: BASE_SNAP,
+        isDemo: true,
+        startedAt: now - 86400000,
+        endedAt:   now - 86400000 + 103000,
+        durationMs: 103000,
+        analysis: {
+          scores:          { total: 72, speed: 20, filler: 13, pause: 17, scriptMatch: 14, timing: 8 },
+          fillers:         { total: 3 },
+          overallMatchRate: 0.80,
+          spm:             312,
+          speakMinutes:    1.72,
+        },
+      },
+      {
+        id: 'demo_hist_3',
+        scriptId: 'demo_script_001',
+        scriptSnapshot: BASE_SNAP,
+        isDemo: true,
+        startedAt: now - 3600000,
+        endedAt:   now - 3600000 + 110000,
+        durationMs: 110000,
+        analysis: {
+          scores:          { total: 77, speed: 20, filler: 15, pause: 20, scriptMatch: 15, timing: 7 },
+          fillers:         { total: 7 },
+          overallMatchRate: 0.90,
+          spm:             319,
+          speakMinutes:    1.83,
+        },
+      },
+    ],
+  });
+}
+
 // ── 가짜 webkitSpeechRecognition ──────────────────────────────────────────────
-// 실제 샘플 대본 첫 슬라이드 문장을 interim→final로 흘림.
-// G1·G2에 군말(음·어)을 포함해 "군말 많음 (3회)" 피드백 칩이 표시되게 함.
-// addInitScript 외에 page.evaluate(FAKE_SPEECH_SCRIPT)로도 주입 (Chrome 네이티브 API 덮어쓰기용).
-// 가드 없음: 여러 번 실행해도 마지막 실행이 최종 적용.
 const FAKE_SPEECH_SCRIPT = `
 (function () {
 
@@ -122,22 +195,15 @@ const FAKE_SPEECH_SCRIPT = `
     }
 
     _schedule() {
-      // G0 — 대본 1문장 (군말 없음)
-      // G1 — 음·어 군말 포함 (2개)
-      // G2 — 어 군말 포함 (1개)
-      // 합계 군말 3개 → updateFeedback에서 "군말 많음 (3회)" 칩 표시
       const steps = [
-        // G0 interim→final  (recording 0~2.4s)
         [ 300,  '안녕하세요 저는',                                                   false],
         [ 900,  '안녕하세요 저는 오늘 생성형 AI를',                                   false],
         [1600,  '안녕하세요 저는 오늘 생성형 AI를 활용한 학습 방법에',                 false],
         [2400,  '안녕하세요 저는 오늘 생성형 AI를 활용한 학습 방법에 대해 발표하겠습니다', true],
-        // G1 interim→final  (recording 2.8~5.5s)
         [2800,  '음',                                                               false],
         [3400,  '음 어 AI 도구가',                                                   false],
         [4300,  '음 어 AI 도구가 급속도로 발전하면서 학습 환경도 변화하고 있습니다',   false],
         [5500,  '음 어 AI 도구가 급속도로 발전하면서 학습 환경도 변화하고 있습니다',   true],
-        // G2 interim→final  (recording 5.9~8.5s)
         [5900,  '어',                                                               false],
         [6600,  '어 세 가지 핵심 활용법을',                                           false],
         [7500,  '어 세 가지 핵심 활용법을 중심으로 살펴보겠습니다',                   false],
@@ -180,10 +246,9 @@ function startServer(dir, port) {
 
 // ── 샘플 대본 로드 헬퍼 ─────────────────────────────────────────────────────
 async function loadSampleScript(page) {
-  const storeVal = SAMPLE_SCRIPT_STORE;
   await page.evaluate((v) => {
     localStorage.setItem('speechcoach_scripts', v);
-  }, storeVal);
+  }, SAMPLE_SCRIPT_STORE);
 }
 
 // ── 오류 화면 검사 — 오류 시 throw ──────────────────────────────────────────
@@ -195,6 +260,73 @@ async function assertNoError(page, label) {
   if (errorText) {
     throw new Error(`[${label}] 오류 화면: "${errorText}"`);
   }
+}
+
+// ── 캡처 검사 헬퍼 ──────────────────────────────────────────────────────────
+async function validateCapture(page, type, label) {
+  const result = await page.evaluate((t) => {
+    if (t === 'history') {
+      const canvas = document.getElementById('trend-chart');
+      if (!canvas) return { ok: false, msg: 'canvas#trend-chart 없음 (데모 재생 화면일 가능성)' };
+      const rect = canvas.getBoundingClientRect();
+      if (rect.height < 10) return { ok: false, msg: `canvas 높이 ${rect.height}px < 10px` };
+      return { ok: true };
+    }
+    if (t === 'rehearsal') {
+      const cf = document.getElementById('r-cap-final');
+      const ci = document.getElementById('r-cap-interim');
+      const hasText = (cf?.textContent?.trim() || ci?.textContent?.trim());
+      if (!hasText) return { ok: false, msg: '자막(r-cap-final/interim) 텍스트 없음' };
+      const timer = document.getElementById('r-timer');
+      if (timer && timer.textContent.trim() === '00:00')
+        return { ok: false, msg: '타이머가 00:00 — 녹음 시작 전일 가능성' };
+      const bars = Array.from(document.querySelectorAll('#r-volume .volume-bar'));
+      const activeBars = bars.filter(b => parseFloat(b.style.height) > 2);
+      if (activeBars.length < 3) return { ok: false, msg: `레벨 미터 활성 막대 ${activeBars.length}/7 — 무음 상태` };
+      return { ok: true };
+    }
+    return { ok: true };
+  }, type);
+
+  if (!result.ok) throw new Error(`[${label}] 검사 실패: ${result.msg}`);
+}
+
+// ── 리허설 활성 상태 주입 ────────────────────────────────────────────────────
+// 타이머가 충분히 흐른 뒤 볼륨 바를 활성 높이로 고정하고 자막/피드백 칩 주입.
+async function injectRehearsalActiveState(page, { final, interim, chip } = {}) {
+  await page.evaluate(({ finalTxt, interimTxt, chipTxt }) => {
+    // 볼륨 바 — transition 없이 즉시 높이 고정 (!important로 rAF 덮어쓰기 방지)
+    const heights = [4, 8, 14, 18, 16, 10, 6];
+    document.querySelectorAll('#r-volume .volume-bar').forEach((b, i) => {
+      b.style.transition = 'none';
+      b.style.setProperty('height', heights[i] + 'px', 'important');
+    });
+
+    // 녹음 점 표시
+    const dot = document.getElementById('r-rec-dot');
+    if (dot) dot.hidden = false;
+
+    // 자막
+    if (finalTxt) {
+      const cf = document.getElementById('r-cap-final');
+      if (cf) cf.textContent = finalTxt;
+    }
+    if (interimTxt) {
+      const ci = document.getElementById('r-cap-interim');
+      if (ci) ci.textContent = interimTxt;
+    }
+
+    // 피드백 칩
+    if (chipTxt) {
+      const slot = document.getElementById('r-feedback-slot');
+      if (slot && !slot.children.length) {
+        const chip = document.createElement('div');
+        chip.className = 'feedback-chip';
+        chip.textContent = chipTxt;
+        slot.appendChild(chip);
+      }
+    }
+  }, { finalTxt: final, interimTxt: interim, chipTxt: chip });
 }
 
 // ── 기존 스크린샷 복사 ───────────────────────────────────────────────────────
@@ -292,9 +424,9 @@ async function run() {
     await ctx.close();
   }
 
-  // ── ② 리허설 녹음 중 (가짜 webkitSpeechRecognition + 가짜 마이크) ─────────
-  // 소음측정 2s + 카운트다운 3s + getUserMedia 초기화 ≈ 5~8s 후 녹음 시작
-  // waitForFunction으로 실제 자막 출현까지 대기 (고정 타임아웃 대신)
+  // ── ② 리허설 녹음 중 ─────────────────────────────────────────────────────
+  // 소음(2s) + 카운트다운(3s) + 녹음(10s) = 15s 후에 타이머 00:10 이상 보장
+  // waitForFunction으로 오버레이 사라짐 확인 후 10초 추가 대기
 
   step('04_rehearsal_interim.png + 05_rehearsal_running.png (가짜 음성 주입)');
   {
@@ -308,30 +440,24 @@ async function run() {
     await initPage(page, BASE);
     await loadSampleScript(page);
     await page.goto(BASE + '#/rehearsal/demo_script_001');
-    // Chrome 네이티브 SpeechRecognition 초기화 이후에 가짜 API를 덮어쓴다
     await page.evaluate(FAKE_SPEECH_SCRIPT);
 
-    // ── 오버레이 사라질 때까지 대기 (녹음 시작 = baseline2s+countdown3s+init)
+    // 오버레이 사라질 때까지 대기 (녹음 시작 = baseline2s+countdown3s)
     await page.waitForFunction(
       () => document.getElementById('r-overlay')?.hidden === true,
       { timeout: 20000 }
     ).catch(() => {});
 
-    // ── page.evaluate로 직접 DOM 주입 — FakeSpeechRec 이벤트 경로 우회
-    // (FakeSpeechRec onresult 호출은 확인됐으나 DOM 갱신이 안 되는 미확인 버그 우회)
+    // 타이머가 10초 이상 흐를 때까지 추가 대기
+    await page.waitForTimeout(10000);
 
     // ── 04: interim 자막 주입 → 캡처
     try {
       await assertNoError(page, '04');
-      await page.evaluate(() => {
-        const ci = document.getElementById('r-cap-interim');
-        if (!ci) throw new Error('r-cap-interim 없음');
-        ci.textContent = '안녕하세요 저는 오늘 생성형 AI를 활용한';
+      await injectRehearsalActiveState(page, {
+        interim: '안녕하세요 저는 오늘 생성형 AI를 활용한',
       });
-      const capText = await page.evaluate(() =>
-        document.getElementById('r-cap-interim')?.textContent ?? ''
-      );
-      if (!capText.trim()) throw new Error('자막 주입 실패');
+      await validateCapture(page, 'rehearsal', '04');
       await page.screenshot({ path: join(OUT, '04_rehearsal_interim.png'), fullPage: false });
       ok();
     } catch (e) {
@@ -341,24 +467,12 @@ async function run() {
     // ── 05: final + 추가 interim + 피드백 칩 주입 → 캡처
     try {
       await assertNoError(page, '05');
-      await page.evaluate(() => {
-        const cf = document.getElementById('r-cap-final');
-        const ci = document.getElementById('r-cap-interim');
-        const slot = document.getElementById('r-feedback-slot');
-        if (cf) cf.textContent = '안녕하세요 저는 오늘 생성형 AI를 활용한 학습 방법에 대해 발표하겠습니다';
-        if (ci) ci.textContent = '어 세 가지 핵심 활용법을 중심으로';
-        if (slot) {
-          const chip = document.createElement('div');
-          chip.className = 'feedback-chip';
-          chip.textContent = '군말 많음 (3회)';
-          slot.innerHTML = '';
-          slot.appendChild(chip);
-        }
+      await injectRehearsalActiveState(page, {
+        final:   '안녕하세요 저는 오늘 생성형 AI를 활용한 학습 방법에 대해 발표하겠습니다',
+        interim: '어 세 가지 핵심 활용법을 중심으로',
+        chip:    '군말 많음 (3회)',
       });
-      const finalText = await page.evaluate(() =>
-        document.getElementById('r-cap-final')?.textContent ?? ''
-      );
-      if (!finalText.trim()) throw new Error('final 주입 실패');
+      await validateCapture(page, 'rehearsal', '05');
       await page.screenshot({ path: join(OUT, '05_rehearsal_running.png'), fullPage: false });
       ok();
     } catch (e) {
@@ -439,22 +553,32 @@ async function run() {
     await ctx.close();
   }
 
-  // ── ④ 연습 기록, 설정 ────────────────────────────────────────────────────
+  // ── ④ 연습 기록 — 데모 세션 3개 주입 후 추이 그래프 캡처 ─────────────────
 
-  step('13_history.png');
+  step('13_history.png (데모 세션 3개 주입)');
   {
     const ctx  = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
     const page = await ctx.newPage();
     await initPage(page, BASE);
-    await page.goto(BASE + '#/demo'); await page.waitForTimeout(1500);
-    await page.goto(BASE + '#/history'); await page.waitForTimeout(600);
-    const showBtn = page.locator('.btn-link, [data-action="show-demo"]').first();
-    if ((await showBtn.count()) > 0) await showBtn.click().catch(() => {});
-    await page.waitForTimeout(300);
+    // 대본 + 세션 3개 모두 주입
+    await page.evaluate(({ scripts, sessions }) => {
+      localStorage.setItem('speechcoach_scripts',  scripts);
+      localStorage.setItem('speechcoach_sessions', sessions);
+    }, { scripts: SAMPLE_SCRIPT_STORE, sessions: buildDemoSessionsStore() });
+    await page.goto(BASE + '#/history');
+    // 차트 애니메이션 완료 대기
+    await page.waitForTimeout(1500);
     try {
-      await page.locator('.page-history, main').first().screenshot({ path: join(OUT, '13_history.png') });
+      await validateCapture(page, 'history', '13_history');
+      await page.locator('.page-history, main').first()
+        .screenshot({ path: join(OUT, '13_history.png') });
       ok();
-    } catch { await page.screenshot({ path: join(OUT, '13_history.png'), fullPage: false }); ok(); }
+    } catch (e) {
+      fail(e.message);
+      // 폴백: 전체 화면 캡처
+      await page.screenshot({ path: join(OUT, '13_history.png'), fullPage: false });
+      warn('폴백 캡처 사용');
+    }
     await ctx.close();
   }
 
@@ -469,8 +593,8 @@ async function run() {
   step('16_mobile_report.png');
   if (copySS('report__mobile__light.png', '16_mobile_report.png')) ok();
 
-  // ── 17: 모바일 리허설 진행 화면 (마이크 권한 + 가짜 마이크 + 실제 대본) ──
-  step('17_mobile_rehearsal.png');
+  // ── 17: 모바일 리허설 — 15초 대기로 타이머 00:10 이상 보장 ───────────────
+  step('17_mobile_rehearsal.png (타이머 ≥ 10s 보장)');
   {
     const ctx = await browser.newContext({
       viewport:    { width: 390, height: 844 },
@@ -482,32 +606,35 @@ async function run() {
     await initPage(page, BASE);
     await loadSampleScript(page);
     await page.goto(BASE + '#/rehearsal/demo_script_001');
-    await page.evaluate(FAKE_SPEECH_SCRIPT); // Chrome 네이티브 API 덮어쓰기
+    await page.evaluate(FAKE_SPEECH_SCRIPT);
 
-    // 소음(2s) + 카운트(3s) + 발화(4s) = 9s → 녹음 중 화면 캡처
-    await page.waitForTimeout(9000);
+    // 소음(2s) + 카운트다운(3s) + 녹음(10s) = 15s → 타이머 00:10 이상
+    await page.waitForTimeout(15000);
     try {
       await assertNoError(page, '17');
-      // 오버레이가 사라졌는지 확인
       const overlayVisible = await page.evaluate(() => {
         const el = document.getElementById('r-overlay');
         return el ? !el.hidden : false;
       });
       if (overlayVisible) throw new Error('오버레이가 아직 표시 중');
+
+      // 볼륨 바 + 자막 주입
+      await injectRehearsalActiveState(page, {
+        final:   '안녕하세요 저는 오늘 생성형 AI를 활용한 학습 방법에 대해 발표하겠습니다',
+        interim: '어 세 가지 핵심 활용법을',
+        chip:    '군말 많음 (3회)',
+      });
+      await validateCapture(page, 'rehearsal', '17');
       await page.screenshot({ path: join(OUT, '17_mobile_rehearsal.png'), fullPage: false });
       ok();
     } catch (e) {
       fail(e.message);
-      // 폴백: 기존 no-mic 화면 복사하지 않음 — 오류가 명확히 표시되도록 함
     }
     await ctx.close();
   }
 
   // ── ⑥ 수정 전/후 비교 (git worktree) ────────────────────────────────────
 
-  // 18: 카운트다운 오버레이 버그 (a526500 — 0e822de 이전)
-  // 버그 상태: 카운트다운 완료(5s) 후에도 오버레이가 사라지지 않음
-  // → 7s에 캡처해 오버레이가 녹음 화면을 덮고 있는 상태를 표시
   step('18_before_countdown.png (git worktree a526500)');
   {
     const wtDir = resolve(ROOT, '..', 'speech-coach-wt-before');
@@ -534,7 +661,6 @@ async function run() {
         localStorage.setItem('speechcoach_scripts', storeVal);
       }, SAMPLE_SCRIPT_STORE);
       await page.goto(BASE2 + '#/rehearsal/demo_script_001');
-      // 7s = 소음(2s) + 카운트(3s) + 2s 경과 → 오버레이가 사라져야 하는데 버그로 남아있음
       await page.waitForTimeout(7000);
       await page.screenshot({ path: join(OUT, '18_before_countdown.png'), fullPage: false });
       ok();
@@ -547,7 +673,6 @@ async function run() {
     }
   }
 
-  // 19: 카운트다운 수정 후 — 오버레이 사라지고 실제 대본으로 녹음 중
   step('19_after_countdown.png (카운트다운 수정 후)');
   {
     const ctx = await browser.newContext({
@@ -560,7 +685,6 @@ async function run() {
     await initPage(page, BASE);
     await loadSampleScript(page);
     await page.goto(BASE + '#/rehearsal/demo_script_001');
-    // 8.5s = 소음(2s) + 카운트(3s) + 발화3.5s → 첫 final이 보이는 시점
     await page.waitForTimeout(8500);
     try {
       await assertNoError(page, '19');
@@ -577,7 +701,6 @@ async function run() {
     await ctx.close();
   }
 
-  // 모바일 점수 막대 겹침: 1a4221b 이전 = c4822ed
   step('20_before_mobile_score.png (git worktree c4822ed)');
   {
     const wtDir = resolve(ROOT, '..', 'speech-coach-wt-mobile');

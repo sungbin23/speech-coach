@@ -31,6 +31,7 @@
   font-size: var(--text-xl);
   font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--c-text-1);
 }
 
@@ -362,4 +363,28 @@
   .script-panel-text    { font-size: var(--text-xl); }
   .shortcut-hints       { display: none; }
   .slide-target-track   { width: 70px; }
+}
+
+/* 390px 이하: HUD 버튼 아이콘 전용, 간격 축소 */
+@media (max-width: 480px) {
+  .rehearsal-hud {
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+  }
+  .hud-left {
+    min-width: 0;
+  }
+  .hud-slide-info {
+    white-space: nowrap;
+    font-size: var(--text-xs);
+  }
+  .hud-timer {
+    font-size: var(--text-lg);
+  }
+  #r-btn-pause,
+  #r-btn-exit {
+    padding: 6px 8px;
+    gap: 0;
+    font-size: 0; /* 텍스트 숨김, SVG width/height는 유지 */
+  }
 }
